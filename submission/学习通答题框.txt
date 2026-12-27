@@ -1,0 +1,11 @@
+题目编号与名称：题目（五）SpMV / CSR —— HPCG 核心核的向量化、多线程与 GPU 优化
+组长姓名：谢长君
+组长学号：2024141530011
+组员 1：—
+组员 2：—
+上游原始仓库：https://github.com/hpcg-benchmark/hpcg
+核心仓库：https://github.com/Drizel-zhui/hpcg
+资料仓库：https://github.com/Drizel-zhui/hpcg-spmv-csr-project
+向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
+项目报告 PDF：report/项目报告_谢长君_2024141530011.pdf（在资料仓库中；学习通另以附件上传）
+答辩 PPT：slides/答辩_谢长君_2024141530011.pdf（在资料仓库中，可选）
