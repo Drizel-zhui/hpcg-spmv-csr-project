@@ -1,0 +1,4 @@
+matrix=data/real/hpcg_64cube_27pt.csr nrows=262144 ncols=262144 nnz=6859000 threads=32 reps=7 warmup=2
+csr_scalar_omp_static        threads=32  median=0.000653771  s  20.9829    GFLOP/s  132.313   GB/s  relL2=0
+csr_avx512_omp_static        threads=32  median=0.000653588  s  20.9888    GFLOP/s  132.35    GB/s  relL2=2.56628e-16
+wrote results/threads_hpcg/t32.csv

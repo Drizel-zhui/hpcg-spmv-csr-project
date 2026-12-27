@@ -1,0 +1,6 @@
+file,time_DDOT,time_WAXPBY,time_SpMV,time_MG,time_Total,gflops_Raw_SpMV,gflops_Raw_Total,valid,rating,opt_time_sec
+hpcg64_base.txt,0.0193807,0.0129726,0.113171,9.9308,10.0773,18.5458,1.41513,VALID,1.3944,3.96e-07
+hpcg64_integrated_avx512_INVALID.txt,0.014989,0.0129747,0.137723,9.93245,10.0991,15.2397,1.41207,INVALID,,0.0893979
+hpcg64_integrated_avx512_valid_but_slower.txt,0.0143911,0.0128444,0.138789,9.92511,10.0921,15.1226,1.41305,VALID,1.38922,0.0907065
+hpcg64_integrated_stdout.txt,,,,,,,,,,
+hpcg64_unroll4apt.txt,0.0169107,0.012783,0.112596,9.95622,10.0994,18.6406,1.41202,VALID,1.3917,2.19e-07

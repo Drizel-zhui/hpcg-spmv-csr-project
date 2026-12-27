@@ -1,0 +1,14 @@
+matrix=data/real/cit-HepPh.csr nrows=34546 ncols=34546 nnz=421578 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.000666248  s  1.26553    GFLOP/s  8.42281   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=4.4147e-05   s  19.0988    GFLOP/s  127.114   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=4.2163e-05   s  19.9975    GFLOP/s  133.095   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.00114824   s  0.7343     GFLOP/s  4.88718   GB/s  relL2=2.37508e-16
+csr_avx512_omp_static        threads=40  median=5.1502e-05   s  16.3713    GFLOP/s  108.96    GB/s  relL2=2.37508e-16
+csr_avx512_omp_dynamic       threads=40  median=5.0988e-05   s  16.5364    GFLOP/s  110.059   GB/s  relL2=2.37508e-16
+  built sell_c8_omp chunks=4319 padded_nnz=423248 build_ms=16.2675
+sell_c8_omp                  threads=40  median=0.000142125  s  5.9325     GFLOP/s  39.4841   GB/s  relL2=0
+  built sell_c16_omp chunks=2160 padded_nnz=425568 build_ms=12.6849
+sell_c16_omp                 threads=40  median=0.00014252   s  5.91605    GFLOP/s  39.3747   GB/s  relL2=0
+  built sell_c32_omp chunks=1080 padded_nnz=430368 build_ms=12.8836
+sell_c32_omp                 threads=40  median=0.000146783  s  5.74423    GFLOP/s  38.2311   GB/s  relL2=0
+wrote results/cpu_r3/cit-HepPh.csv

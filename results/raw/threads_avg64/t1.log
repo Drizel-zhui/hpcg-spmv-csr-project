@@ -1,0 +1,4 @@
+matrix=data/synthetic/syn_n250000_avg64.csr nrows=250000 ncols=250000 nnz=16000000 threads=1 reps=7 warmup=2
+csr_scalar_omp_static        threads=1   median=0.0827227    s  0.386835   GFLOP/s  2.36936   GB/s  relL2=0
+csr_avx512_omp_static        threads=1   median=0.0724803    s  0.441499   GFLOP/s  2.70418   GB/s  relL2=2.25828e-16
+wrote results/threads/t1.csv

@@ -1,0 +1,14 @@
+matrix=data/real/wiki-Vote.csr nrows=8297 ncols=8297 nnz=103689 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.000184127  s  1.12628    GFLOP/s  7.47869   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=2.0631e-05   s  10.0518    GFLOP/s  66.7456   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=1.7104e-05   s  12.1245    GFLOP/s  80.5091   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.000248403  s  0.834845   GFLOP/s  5.54352   GB/s  relL2=5.75456e-16
+csr_avx512_omp_static        threads=40  median=2.2173e-05   s  9.35273    GFLOP/s  62.1038   GB/s  relL2=5.75456e-16
+csr_avx512_omp_dynamic       threads=40  median=1.8883e-05   s  10.9823    GFLOP/s  72.9242   GB/s  relL2=5.75456e-16
+  built sell_c8_omp chunks=1038 padded_nnz=107184 build_ms=3.72008
+sell_c8_omp                  threads=40  median=8.3984e-05   s  2.46926    GFLOP/s  16.3963   GB/s  relL2=0
+  built sell_c16_omp chunks=519 padded_nnz=111920 build_ms=2.83503
+sell_c16_omp                 threads=40  median=9.0596e-05   s  2.28904    GFLOP/s  15.1997   GB/s  relL2=0
+  built sell_c32_omp chunks=260 padded_nnz=123264 build_ms=2.93696
+sell_c32_omp                 threads=40  median=0.00010787   s  1.92248    GFLOP/s  12.7656   GB/s  relL2=0
+wrote results/cpu_r3/wiki-Vote.csv

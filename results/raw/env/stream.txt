@@ -1,0 +1,2 @@
+cpu_triad n=67108864 reps=10 median_s=0.016325 GBps=98.656548 GFLOPs=8.221379 check=20.398633
+gpu_triad n=67108864 reps=20 median_s=0.007152 GBps=225.209619 GFLOPs=18.767468

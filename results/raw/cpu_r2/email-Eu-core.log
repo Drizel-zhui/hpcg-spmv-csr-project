@@ -1,0 +1,14 @@
+matrix=data/real/email-Eu-core.csr nrows=1005 ncols=1005 nnz=25571 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=3.1907e-05   s  1.60285    GFLOP/s  10.1213   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=8.3e-06      s  6.16169    GFLOP/s  38.9084   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=1.1971e-05   s  4.27216    GFLOP/s  26.9769   GB/s  relL2=0
+csr_avx512                   threads=1   median=4.4716e-05   s  1.14371    GFLOP/s  7.22202   GB/s  relL2=2.36017e-16
+csr_avx512_omp_static        threads=40  median=9.208e-06    s  5.55408    GFLOP/s  35.0717   GB/s  relL2=2.36017e-16
+csr_avx512_omp_dynamic       threads=40  median=1.3592e-05   s  3.76265    GFLOP/s  23.7596   GB/s  relL2=2.36017e-16
+  built sell_c8_omp chunks=126 padded_nnz=27112 build_ms=0.686482
+sell_c8_omp                  threads=40  median=1.6261e-05   s  3.14507    GFLOP/s  19.8598   GB/s  relL2=0
+  built sell_c16_omp chunks=63 padded_nnz=29008 build_ms=0.539081
+sell_c16_omp                 threads=40  median=1.8192e-05   s  2.81124    GFLOP/s  17.7518   GB/s  relL2=0
+  built sell_c32_omp chunks=32 padded_nnz=33312 build_ms=0.796401
+sell_c32_omp                 threads=40  median=2.2857e-05   s  2.23748    GFLOP/s  14.1287   GB/s  relL2=0
+wrote results/cpu_r2/email-Eu-core.csv

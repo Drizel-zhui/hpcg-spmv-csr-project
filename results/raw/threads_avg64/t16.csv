@@ -1,0 +1,3 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/synthetic/syn_n250000_avg64.csr",250000,250000,16000000,"csr_scalar_omp_static",16,7,0.005512876,0.005492833,0.005518451,5.804592739,35.55313198,0,0
+"data/synthetic/syn_n250000_avg64.csr",250000,250000,16000000,"csr_avx512_omp_static",16,7,0.004755333,0.004732568,0.004789121,6.729286887,41.21688386,2.258281592e-16,1.10681467e-15

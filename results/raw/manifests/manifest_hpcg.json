@@ -1,0 +1,18 @@
+[
+  {
+    "name": "hpcg_64cube_27pt",
+    "source": "HPCG 3.1 GenerateProblem/WriteProblem, nx=ny=nz=64, single process/OpenMP, A.dat triplet file",
+    "nrows": 262144,
+    "ncols": 262144,
+    "nnz": 6859000,
+    "mean_nnz_per_row": 26.165008544921875,
+    "max_nnz_per_row": 27,
+    "min_nnz_per_row": 8,
+    "file": "data/real/hpcg_64cube_27pt.csr",
+    "sha256": "1fbb015e990972b286b9dc7f89b33acceb57d5925c89e47fb5e0646e5aa2e9bc",
+    "a_dat_sha256": "c977682903bf4bf41ecf9628b1f59a38d6cc149e5333e7f8c0adc94718cb1606",
+    "a_dat_bytes": 261529000,
+    "a_dat_lines": 6859000,
+    "seconds": 4.64
+  }
+]

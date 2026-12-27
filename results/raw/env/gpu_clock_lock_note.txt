@@ -1,0 +1,1 @@
+SM clock locked to 1590 MHz before the three gpu_locked rounds; power limit 70W; T4 1590/5001 max.

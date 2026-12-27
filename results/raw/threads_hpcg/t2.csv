@@ -1,0 +1,3 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/hpcg_64cube_27pt.csr",262144,262144,6859000,"csr_scalar_omp_static",2,7,0.005071818,0.005022048,0.005087404,2.704750052,17.05548425,0,0
+"data/real/hpcg_64cube_27pt.csr",262144,262144,6859000,"csr_avx512_omp_static",2,7,0.006954801,0.006936015,0.006996073,1.972450398,12.43778391,2.566281384e-16,1.499436872e-14

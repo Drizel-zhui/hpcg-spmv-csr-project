@@ -1,0 +1,15 @@
+downloading https://sparse.tamu.edu/MM/HB/bcsstk14.tar.gz
+bcsstk14: n=1806x1806 nnz=63,454 avg=35.14 max=48 read=0.0s
+downloading https://sparse.tamu.edu/MM/HB/bcsstk18.tar.gz
+bcsstk18: n=11948x11948 nnz=149,090 avg=12.48 max=49 read=0.0s
+downloading https://sparse.tamu.edu/MM/SNAP/email-Eu-core.tar.gz
+email-Eu-core: n=1005x1005 nnz=25,571 avg=25.44 max=334 read=0.0s
+downloading https://sparse.tamu.edu/MM/SNAP/wiki-Vote.tar.gz
+wiki-Vote: n=8297x8297 nnz=103,689 avg=12.50 max=893 read=0.0s
+downloading https://sparse.tamu.edu/MM/SNAP/cit-HepPh.tar.gz
+cit-HepPh: n=34546x34546 nnz=421,578 avg=12.20 max=411 read=0.1s
+downloading https://sparse.tamu.edu/MM/DIMACS10/coAuthorsDBLP.tar.gz
+coAuthorsDBLP: n=299067x299067 nnz=1,955,352 avg=6.54 max=336 read=0.3s
+downloading https://sparse.tamu.edu/MM/SNAP/web-Google.tar.gz
+web-Google: n=916428x916428 nnz=5,105,039 avg=5.57 max=456 read=1.4s
+wrote data/real/manifest_real.json

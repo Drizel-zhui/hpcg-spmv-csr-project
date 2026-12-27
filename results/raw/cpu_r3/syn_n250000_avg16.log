@@ -1,0 +1,14 @@
+matrix=data/synthetic/syn_n250000_avg16.csr nrows=250000 ncols=250000 nnz=4000000 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.018265     s  0.437996   GFLOP/s  2.84697   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=0.000831663  s  9.61928    GFLOP/s  62.5253   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=0.000787671  s  10.1565    GFLOP/s  66.0174   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.0226382    s  0.353386   GFLOP/s  2.29701   GB/s  relL2=1.1666e-16
+csr_avx512_omp_static        threads=40  median=0.000887673  s  9.01233    GFLOP/s  58.5801   GB/s  relL2=1.1666e-16
+csr_avx512_omp_dynamic       threads=40  median=0.000849969  s  9.41211    GFLOP/s  61.1787   GB/s  relL2=1.1666e-16
+  built sell_c8_omp chunks=31250 padded_nnz=4000128 build_ms=204.216
+sell_c8_omp                  threads=40  median=0.001238     s  6.46203    GFLOP/s  42.0032   GB/s  relL2=0
+  built sell_c16_omp chunks=15625 padded_nnz=4000288 build_ms=185.751
+sell_c16_omp                 threads=40  median=0.00120508   s  6.63855    GFLOP/s  43.1506   GB/s  relL2=0
+  built sell_c32_omp chunks=7813 padded_nnz=4000640 build_ms=179.807
+sell_c32_omp                 threads=40  median=0.00121218   s  6.59969    GFLOP/s  42.898    GB/s  relL2=0
+wrote results/cpu_r3/syn_n250000_avg16.csv

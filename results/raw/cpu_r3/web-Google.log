@@ -1,0 +1,14 @@
+matrix=data/real/web-Google.csr nrows=916428 ncols=916428 nnz=5105039 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.0297037    s  0.343731   GFLOP/s  2.55602   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=0.00152114   s  6.71213    GFLOP/s  49.9122   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=0.00158728   s  6.43242    GFLOP/s  47.8323   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.0411146    s  0.248332   GFLOP/s  1.84663   GB/s  relL2=1.58042e-16
+csr_avx512_omp_static        threads=40  median=0.00169067   s  6.03908    GFLOP/s  44.9073   GB/s  relL2=1.58042e-16
+csr_avx512_omp_dynamic       threads=40  median=0.00179971   s  5.67317    GFLOP/s  42.1864   GB/s  relL2=1.58042e-16
+  built sell_c8_omp chunks=114554 padded_nnz=5107008 build_ms=402.111
+sell_c8_omp                  threads=40  median=0.00617414   s  1.65368    GFLOP/s  12.297    GB/s  relL2=0
+  built sell_c16_omp chunks=57277 padded_nnz=5109648 build_ms=381.785
+sell_c16_omp                 threads=40  median=0.00618811   s  1.64995    GFLOP/s  12.2692   GB/s  relL2=0
+  built sell_c32_omp chunks=28639 padded_nnz=5115040 build_ms=379.726
+sell_c32_omp                 threads=40  median=0.00598161   s  1.70691    GFLOP/s  12.6928   GB/s  relL2=0
+wrote results/cpu_r3/web-Google.csv
