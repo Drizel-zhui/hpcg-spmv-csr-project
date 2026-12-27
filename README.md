@@ -35,6 +35,7 @@
 | `analysis/` | `build_summary.py`（三轮→中位数/CV/加速比）、`make_figures.py`（全部图） |
 | `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`design_decisions.md` |
 | `submission/` | 学习通答题框可直接粘贴的答案与最终核对清单 |
+| `template/` | 课程《项目报告模板》原件（生成报告/复算排版的输入；版权属课程提供方） |
 | `LICENSE` | 文字/图表 CC-BY-4.0；代码遵循核心仓库 HPCG 的 BSD-3-Clause |
 
 ## 复现（最短路径）

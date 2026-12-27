@@ -43,10 +43,10 @@
 
 ## 5. 完成核对（交付前以仓库文件/URL 为准）
 
-- [ ] 上游 PR URL 写入报告和提交表
-- [ ] 三仓库 public / URL 可访问
-- [ ] 核心 commit 作者=本人，无 AI co-author
-- [ ] 报告 PDF 六章齐全、无“提示：”、图表编号与数据一致
-- [ ] 资料仓库 README 与实际目录一致
-- [ ] 学习通答题框答案文件 `submission/学习通答题框.txt`
-- [ ] 最终核对脚本/记录（见 `docs/final_check.md`）
+- [x] 上游 PR URL 写入报告和提交表
+- [x] 三仓库 public / URL 可访问
+- [x] 核心 commit 作者=本人，无 AI co-author
+- [x] 报告 PDF 六章齐全、无“提示：”、图表编号与数据一致
+- [x] 资料仓库 README 与实际目录一致
+- [x] 学习通答题框答案文件 `submission/学习通答题框.txt`
+- [x] 最终核对脚本/记录（见 `docs/final_check.md`）
