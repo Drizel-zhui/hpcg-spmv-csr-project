@@ -1,0 +1,14 @@
+matrix=data/same_nnz/syn_n250000_avg8.csr nrows=250000 ncols=250000 nnz=2000000 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.00671967   s  0.595267   GFLOP/s  4.16687   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=0.00033481   s  11.9471    GFLOP/s  83.6295   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=0.00033955   s  11.7803    GFLOP/s  82.4621   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.00951464   s  0.420405   GFLOP/s  2.94283   GB/s  relL2=8.88686e-17
+csr_avx512_omp_static        threads=40  median=0.000366215  s  10.9225    GFLOP/s  76.4578   GB/s  relL2=8.88686e-17
+csr_avx512_omp_dynamic       threads=40  median=0.000383698  s  10.4249    GFLOP/s  72.9741   GB/s  relL2=8.88686e-17
+  built sell_c8_omp chunks=31250 padded_nnz=2000072 build_ms=91.9361
+sell_c8_omp                  threads=40  median=0.000564091  s  7.09105    GFLOP/s  49.6374   GB/s  relL2=0
+  built sell_c16_omp chunks=15625 padded_nnz=2000208 build_ms=87.1084
+sell_c16_omp                 threads=40  median=0.000555402  s  7.20199    GFLOP/s  50.4139   GB/s  relL2=0
+  built sell_c32_omp chunks=7813 padded_nnz=2000416 build_ms=86.5498
+sell_c32_omp                 threads=40  median=0.000532834  s  7.50703    GFLOP/s  52.5492   GB/s  relL2=0
+wrote results/same_nnz_cpu_r2/syn_n250000_avg8.csv

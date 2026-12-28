@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/coAuthorsDBLP.csr",299067,299067,1955352,"cusparse_spmv_default",0,0,10,0.0002150399983,0.0002129919976,0.0002152640074,18.18593764,131.3676722,2.15780727e-16,8.991533547e-16

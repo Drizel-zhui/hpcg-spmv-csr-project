@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/wiki-Vote.csr",8297,8297,103689,"cusparse_spmv_default",0,0,10,2.054399997e-05,1.865600049e-05,2.214399911e-05,10.09433413,67.02823219,5.451523485e-16,1.347527604e-15

@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/bcsstk14.csr",1806,1806,63454,"cusparse_spmv_default",0,0,10,1.843200065e-05,1.600000076e-05,2.94720009e-05,6.885199409,42.87933876,2.267659286e-16,1.50377859e-11

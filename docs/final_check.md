@@ -1,51 +1,58 @@
-# 最终提交核对记录（2026-12-27）
+# 最终提交核对记录（2026-12-28 更新）
 
-本文件是提交前的最终核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。
+本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（24 页）与答辩 PPT（11 页）。
 
 ## 1. 三仓库 public 与提交物
 
 | 仓库 | 可见性 | 默认分支 | 本次相关 ref/状态 |
 |---|---|---|---|
-| 上游原始仓库 https://github.com/hpcg-benchmark/hpcg | public | master | baseline commit `114602d458d1034faa52b71e4c15aba9b3a17698`（HPCG 3.1 当前 HEAD） |
-| 核心仓库（fork）https://github.com/Drizel-zhui/hpcg | public；`fork=true` | master | 分支 `feature/csr-spmv-optimization` head = `cd0b0ceefcfe194fba484bb67b9ccb4aae97a24b` |
-| 资料仓库 https://github.com/Drizel-zhui/hpcg-spmv-csr-project | public | main | head `8b77fb2` + final-check follow-up commit（见 GitHub history） |
+| 上游原始仓库 https://github.com/hpcg-benchmark/hpcg | public | master | baseline commit `114602d458d1034faa52b71e4c15aba9b3a17698`（HPCG 3.1 HEAD） |
+| 核心仓库（fork）https://github.com/Drizel-zhui/hpcg | public；`fork=true` | master | 分支 `feature/csr-spmv-optimization` head = `8b415d9689247678e34902cd75d6c4c7b0b40ce5`（3 条课程 commits，见下） |
+| 资料仓库 https://github.com/Drizel-zhui/hpcg-spmv-csr-project | public | main | 截至 `5e5190c` 的基线资料 + 2026-12-28 补充验证提交（见 GitHub history 最新） |
 
-- GitHub API 查询 `private=false`：三个仓库均为 public（fork 继承上游 public；资料库新建 public）。
-- 上游 PR：**https://github.com/hpcg-benchmark/hpcg/pull/89**，state=`OPEN`，title=`Add an SpMV/CSR optimization and Roofline benchmark module`，author=`Drizel-zhui`，base=`master`，head=`Drizel-zhui:feature/csr-spmv-optimization`，commits=2，mergeable=`MERGEABLE`，mergeStateStatus=`CLEAN`（查询时）。是否合并由上游决定，报告与 README 均如实写 PR URL（不声称已合并）。
+- GitHub API 查询 `private=false`：三个仓库均为 public（fork 继承上游 public；资料库为 public）。
+- 上游 PR：**https://github.com/hpcg-benchmark/hpcg/pull/89**，state=`OPEN`，title=`Add an SpMV/CSR optimization and Roofline benchmark module`，author=`Drizel-zhui`，base=`master`，head=`Drizel-zhui:feature/csr-spmv-optimization`；2026-12-28 补充提交后 **commits=3**，head=`8b415d9689247678e34902cd75d6c4c7b0b40ce5`。是否合并由上游决定，报告与 README 均如实写 PR URL（**不声称已合并**）。
+- 2026-12-28 再次核对：PR 仍为 OPEN、无 review/comment；没有上游合并加分。
 
 ## 2. 提交作者和署名
 
-核心仓库分支上新增的两条 commit（GitHub API 核对）：
+核心仓库分支上新增的三条 commit（GitHub API / git log 核对）：
 
 | commit | author / email | message |
 |---|---|---|
 | `0a43b12` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | spmv_opt: add SpMV/CSR optimization and Roofline benchmark module |
 | `cd0b0ce` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | docs: link the spmv_opt course-project module from HPCG README |
+| `8b415d9` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | spmv_opt: add cuSPARSE baseline and controlled row-skew experiments |
 
-资料仓库 commit 作者均为 `Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com>`（`git log` / GitHub commits API 核对）；初始 3 个 commits：
+资料仓库 commits 作者均为 `Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com>`。截至 2026-12-27 的基线提交：
 
 - `7759d1b` docs: add project guide, requirements checklist, data provenance and experiment logs
 - `d37c962` results: add raw three-round measurements, summaries, figures and analysis scripts
 - `8b77fb2` docs: add six-chapter report PDF, defense deck and submission form
+- `5e5190c` docs: add final submission verification record
+
+2026-12-28 的补充数据/报告/文档由后续提交（commit 名含 `supplement`）加入，见 GitHub history。
 
 - 提交使用本机 repo-local `user.name=Drizel-zhui`、`user.email=219619891+Drizel-zhui@users.noreply.github.com`；**未使用 AI 账号或 AI co-author 署名**。未改全局 git 配置。
 - 报告作者/负责人：谢长君，2024141530011（学号来自本机文件/用户上下文；GitHub 实际账号 @Drizel-zhui）。
 
-## 3. 最终文件与校验
+## 3. 最终文件与校验（2026-12-28 更新）
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,318,265 | `eb7df8796596f55650718fc271d50e833a4464cb3e36638fdc22475c157d5203` |
-| `report/项目报告_谢长君_2024141530011.docx` | 587,751 | `c23467af944032d0fd432e173937f4fe6f16d8c9a000fa3ad9a5e95c7eb52d58` |
-| `slides/答辩_谢长君_2024141530011.pdf` | 1,257,971 | `9098e860419c6abffbc8fa33e48d6e52934a14aa956007d733da8a8e76f1372d` |
-| `slides/答辩_谢长君_2024141530011.pptx` | 572,240 | `6fb4026db729e62b63a123253e30b09e2f0936af3e6477f5005c831a16597dbe` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,645,318 | `5d3c30d811f19123740bb4a21dde87f156fe5388492760811abede7e6b0025e9` |
+| `report/项目报告_谢长君_2024141530011.docx` | 974,084 | `1edb818ab6da2ce3f1c80e73c9fdd5dc9af2389c7f48a28aa25f1bb4bd1399f8` |
+| `slides/答辩_谢长君_2024141530011.pdf` | 1,421,702 | `7cdc26654c52ff629b1150c464e259383e205434e113c24e4da861c0753bec4f` |
+| `slides/答辩_谢长君_2024141530011.pptx` | 713,218 | `e79e83efde4062ed36a834b607ebd2286b96db845fc48e2dcc8ba0996c5aa0d8` |
 
-- 报告 PDF **19 页**（pypdf 计数），由课程 Word 模板（模板原件在 `template/项目报告模板.docx`）生成；用 python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”或“结果数据表（示例…”等模板残留；共 8 个表格、6 幅图；第 1 页为题目/队员/仓库信息；含 AI 使用说明；参考文献/附录在六章之后。
-- 答辩 PPT **10 页**（python-pptx/PDF 导出均 10 页），16:9；内容与报告数字一致；已渲染检查关键页面无文字重叠（第 3 页系统图曾修正后重渲染）。
-- 报告内写入了全部最终 URL：上游、核心、资料、PR #89；`submission/学习通答题框.txt` 同样填写，含组长/学号/组员—。
-- `results/raw/` 中三轮数据：CPU `cpu_r1..3`（各14矩阵×9 kernel）、GPU `gpu_r1..3`（锁频轮，各14×5 kernel）、threads、env、manifests、hpcg_reports；手工/脚本自动核对：588 行正确性数据，最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12。
-- 测试：`ALL TESTS PASSED (AVX-512)`（本地与云端 g++ 构建均通过；云端为最终数据环境）；3 轮中最佳 kernel 的轮间 CV CPU/GPU 均 ≤3.2%（`results/summary/cpu_summary.csv` / `gpu_summary.csv`）。
-- 数据来源/许可：`docs/data_sources.md`（SuiteSparse CC-BY-4.0、HPCG BSD-3-Clause、合成矩阵由本项目生成）与 `results/raw/manifests/*.json`（URL/日期/哈希）。
+- 报告 PDF **24 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**12 个表格、9 幅图**（含 4.8 新增 4 表 3 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
+- 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 24。
+- 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
+- 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
+- 2026-12-28 补充原始数据（session B，全部独立于主表）：`results/raw/same_nnz_*_r1..3`、`skew_*_r1..3`、`gpu_20261228_r1..3`、`cusparse_r1..3`、`ncu_metrics.csv`、`ncu_metrics_wide.csv`；summary 新增 `supp_controlled_best.csv`, `supp_controlled_long.csv`, `gpu_20261228_summary.csv`, `cusparse_summary.csv`, `gpu_vs_cusparse.csv`, `ncu_roofline.csv`。
+- 2026-12-28 补充计算核对：固定总 nnz=2M 时 CPU best 8.43→39.40 GFLOP/s、GPU 10.19→34.62；skew σ=0→1.5 时 CPU 9.51→9.04、GPU 34.11→31.64、gpu_subwarp4 26.7→19.2。NCU 实测 DRAM 字节为 compulsory 1.40–5.05×；HPCG 286.2 GB/s=91.3% T4 峰值（NCU）。cuSPARSE default 对照：own best 在 14/14 胜出，几何平均 1.42×（1.02–2.51×）。
+- 2026-12-28 计量局限：CPU vPMU 未暴露；`perf_event_paranoid` 已从 4 调到 1，`linux-tools-5.15.0-198-generic` 已安装，但 `perf stat -e cycles,instructions,cache-misses` 仍 `<not supported>`（仅 task-clock 可用）；GPU 侧 Nsight Compute 2025.1.1.0 成功采集 DRAM 字节/带宽/利用率（报告 4.8.2）。不要把 GPU 的数字写成 CPU 的计数器结果。
+- 数据来源/许可：`docs/data_sources.md`（SuiteSparse CC-BY-4.0、HPCG BSD-3-Clause、合成矩阵由本项目生成）与 `results/raw/manifests/*.json`（URL/日期/哈希；新 `manifest_skew.json`/`manifest_same_nnz.json`）。
 - 资料仓库自身 LICENSE=CC-BY-4.0（文字/图）；代码遵循核心仓库 HPCG 的 BSD-3-Clause。
 
 ## 4. 学习通答题框
@@ -62,7 +69,7 @@
 资料仓库：https://github.com/Drizel-zhui/hpcg-spmv-csr-project
 向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
 ```
-附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需）；`slides/答辩_谢长君_2024141530011.pdf`（可选）。学习通平台若限制文件附件大小，可按资料仓库路径下载/转存；本项由用户在提交页粘贴答题框并上传 PDF。
+附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，24 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
 
 ## 5. 核对命令（可复跑）
 
@@ -71,11 +78,13 @@
 gh api repos/hpcg-benchmark/hpcg --jq '.private'
 gh api repos/Drizel-zhui/hpcg --jq '{private,fork,default_branch}'
 gh api repos/Drizel-zhui/hpcg-spmv-csr-project --jq '{private,default_branch}'
-gh pr view 89 --repo hpcg-benchmark/hpcg --json state,url,mergeable,author
-gh api repos/Drizel-zhui/hpcg/commits?sha=feature%2Fcsr-spmv-optimization --jq '.[0:2][] | [.sha,.commit.author.name,.commit.author.email]'
+gh pr view 89 --repo hpcg-benchmark/hpcg --json state,url,mergeable,author,commits
+gh api repos/Drizel-zhui/hpcg/commits?sha=feature%2Fcsr-spmv-optimization --jq '.[0:3][] | [.sha,.commit.author.name,.commit.author.email]'
 # 本地重算
 python analysis/build_summary.py
+python analysis/build_supplement.py
 python analysis/make_figures.py
+python analysis/make_supp_figures.py
 python analysis/build_report.py     # 需 python-docx
 python analysis/make_slides.py      # 需 python-pptx + Pillow
 ```

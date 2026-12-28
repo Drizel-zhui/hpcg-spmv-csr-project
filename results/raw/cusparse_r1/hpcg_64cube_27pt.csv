@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/hpcg_64cube_27pt.csr",262144,262144,6859000,"cusparse_spmv_default",0,0,10,0.0005233920217,0.0005220159888,0.0005244799852,26.2097996,165.2725078,2.859871783e-16,1.457190504e-14

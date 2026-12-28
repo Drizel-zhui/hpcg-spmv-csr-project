@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/web-Google.csr",916428,916428,5105039,"cusparse_spmv_default",0,0,10,0.001333248019,0.001329823971,0.001335296035,7.658048505,56.94613673,1.80550157e-16,1.55266988e-15

@@ -57,3 +57,21 @@
 2. **GPU 时钟波动**：首轮未锁频，avg64 的 subwarp16 三轮 GFLOP/s 约 32.4→26.6→24.1；于是执行 `nvidia-smi -lgc 1590,1590`，再测三轮，数值趋稳（31.71/31.74/33.34；多数 kernel CV≈1–3%）。未锁频轮不用于结论。
 3. **HPCG 对角线**：HPCG `TestCG` 会修改矩阵对角线做收敛测试；静态副本会产生 INVALID。加入 8 个采样对角元的 O(1) 变更检测并回退参考实现后校验 PASSED；但集成 AVX-512 路径仍比 reference 慢，因此不宣称应用级加速。
 4. **`gbps_compulsory` 口径**：分母只算矩阵值、列索引、行指针与 y（不含 x），所以它会高于“含 x 的全流量”；报告明确说明 x 在多数工作负载可驻留 L2/L3，Roofline 结论按此口径表述。
+
+## 6. 2026-12-28：实例重启后的补充验证（session B）
+
+用户重新打开同一 IP 的实例后（系统盘/数据仍保留：`/root/spmv`、`/root/hpcg_*` 均存在），在 CPU/GPU 温度与负载已稳定后补做以下实验；所有新 raw 都来自本次 session B，和 12-27 的 session A 绝对值不混用。
+
+| 时间（约） | 操作 | 结果/证据 |
+|---|---|---|
+| 16:48 | 实例启动；检查目录/GPU/CPU 与之前一致（T4 15360MiB、40 线程） | CPU 初始几分钟较慢（MG 12.9s vs 稳定后 9.67s），等待并复测后才用于比较；GPU 重新 `nvidia-smi -lgc 1590,1590` |
+| 16:49–16:54 | 诊断 HPCG 集成：验证 `omp_get_max_threads()`=40；在 `OptimizeProblem` 中对每行列索引排序后重测（仍 13.5 GFLOP/s）；改用 `csr_spmv_scalar_omp` 重测（13.5 GFLOP/s）；再与同 session 的 baseline（raw SpMV 16.49、rating 1.429）比较 → 集成仍慢约 18%，非线程数 bug；不采用 | `hpcg_runs/integ64_sorted*`、`hpcg_runs/base64_now*`（新日志暂未纳入最终材料；报告维持 12-27 的 VALID/较慢证据） |
+| 16:55 | `apt-get install linux-tools-5.15.0-198-generic`；`perf_event_paranoid` 从 4 调到 1；`perf stat -e cycles,instructions,cache-misses` 全部返回 `<not supported>`，仅 task-clock 可用 → CPU vPMU 未暴露 | 不将 CPU 模型冒充计数器；GPU 改用 NCU |
+| 16:55–16:56 | 使用 `/usr/local/cuda/bin/ncu` 2025.1.1.0 对 14 个最佳 GPU kernel 采 DRAM/峰值/L2/SM 指标 | `results/ncu_metrics.csv`, `results/ncu_metrics_wide.csv`; HPCG DRAM 286.2GB/s、91.3%峰值；web-Google 5.05× compulsory |
+| 16:56–16:58 | 新增 `cuda/bench_cusparse.cu`（CUDA12.8 generic `cusparseSpMV`, default alg；col_idx 转 int64 以满足 API）并编译；跑 14 矩阵×3 轮；同时重跑 own GPU 14 矩阵×3 轮（`gpu_20261228_r*`）作同 session 对照 | 14/14 我方最佳胜 cuSPARSE default，geomean1.42×，范围1.02–2.51×；HPCG34.17 vs26.21；own avg64 31.36 vs25.40 |
+| 16:57–16:58 | 新增 `scripts/prepare_skew.py`：固定 n=250k、nnz=16M、mean64，lognormal σ=0/0.5/1.0/1.5 行长度；exact rng.choice 无重复 | 4 矩阵，max=64/469/3394/10266，p99=64/182/397/678；manifest_skew.json |
+| 16:58–16:59 | 生成固定总 nnz=2M 的 6 个 (n,avg) 控制矩阵（n=500k…15.6k；`prepare_synthetic.py` 输出 manifest 合并修复） | 6 矩阵均 2,000,000 nnz；manifest_same_nnz.json |
+| 16:59–17:02 | 对 10 个新矩阵跑 CPU/GPU 全部 kernel，3 轮×10 次计时 | `results/{same_nnz,skew}_{cpu,gpu}_r1..3`；CPU best 8.43→39.40（固定 nnz），skew CPU 9.51→9.04、GPU34.11→31.64、subwarp4 26.7→19.2 |
+| 17:02–17:05 | 打包/下载 `supp_artifacts.tar.gz`；本地 `analysis/build_supplement.py`、`make_supp_figures.py` 生成 summary; `make_figures.py` 修正 compulsory 常数笔误后重生成旧图；报告 builder 增 4.8 节（24 页，3 新图/4 新表） | `results/summary/ncu_roofline.csv`、`gpu_vs_cusparse.csv`、`supp_controlled*.csv`；`fig_controlled/fig_ncu/fig_cusparse`；报告 `项目报告_...pdf` 24 页 |
+
+**口径**：session B 的 `gpu_20261228_r*` / `cusparse_r*` / `same_nnz_*` / `skew_*` 都保存在 `results/raw`；session A 的 `gpu_r1..3` 主结果保持不变。NCU 的 replay 时长只用于计数字节与 `% peak`，不替换 benchmark 的 median FLOPS。

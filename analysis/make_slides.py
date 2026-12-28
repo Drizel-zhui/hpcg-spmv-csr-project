@@ -245,8 +245,17 @@ txbox(s, 8.0, 3.05, 4.95, 3.55,
       "SpMV 只占 64³ 总时间 1.12%，MG 98.55%；\n"
       "SpMV → 0 s 也只能约 +1.1% rating。",
       size=11.5, color=GRAY, spacing=1.05)
-# 9 — conclusions
-s = base_slide("结论：可复现的加速，也有同样可复现的反例", "所有数字可由 results/raw → analysis/build_summary.py 重算", 9)
+# 9 — supplementary validation
+s = base_slide("补充验证：控制变量、Nsight 字节审计与 cuSPARSE", "2026-12-28 session B；对应报告 4.8，不替换前文主表", 9)
+image(s, "fig_controlled.png", 1.27, 1.35, w=10.8)
+txbox(s, 0.55, 5.25, 12.2, 1.55,
+      "固定总 nnz=2M：CPU 8.43→39.40、GPU 10.19→34.62 GFLOP/s；σ 0→1.5 时最佳 CPU/GPU 只降 5–7%，固定 G=4 降 28%\n"
+      "Nsight Compute：实测 DRAM 字节为 compulsory 的 1.40–5.05×；HPCG 64³ 实际 286.2 GB/s = 91.3% T4 峰值；web-Google 真实 AI≈0.0266\n"
+      "cuSPARSE default：我方最佳 GPU kernel 14/14 胜，几何平均 1.42×（1.02–2.51×；HPCG 1.30×）",
+      size=11.7, color=GRAY, spacing=1.18)
+
+# 10 — conclusions
+s = base_slide("结论：可复现的加速，也有同样可复现的反例", "所有数字可由 results/raw → analysis/build_summary.py / build_supplement.py 重算", 10)
 cards = [
     ("① 正确性 / 重复性", "588 行计时结果均对照 CPU 标量；rel-L2 ≤ 5.94e-16；最佳 kernel 的 3 轮 CV ≤ 3.2%。", BLUE),
     ("② CPU", "OpenMP 行级并行是主收益：几何平均 15.46×、最高 23.94×；单线程 AVX-512 gather 在 14/14 矩阵慢于 scalar；SELL-C 0/14 超过最佳多线程。", TEAL),
@@ -258,11 +267,11 @@ for j, (title, body, color) in enumerate(cards):
     y = 1.48 + (j // 2) * 2.4
     card(s, x, y, 6.10, 2.1, title, body, accent=color, body_size=13.2)
 txbox(s, 0.45, 6.4, 12.4, 0.5,
-      "下一步：多节点 MPI / Multi-GPU、perf/nsight 计数器、MKL/cuSPARSE 外部基线、merge-path 负载均衡、把 MG 一起优化。",
+      "下一步：多节点 MPI / Multi-GPU、CPU 裸机 perf/PMU、Intel MKL/oneMKL CPU 基线、merge-path 负载均衡、把 MG 一起优化。",
       size=12, color=BLUE, bold=True)
 
-# 10 — deliverables
-s = base_slide("交付物与复现入口", "按第8讲 p.68–70：核心仓库 + 资料仓库 + 报告 PDF + 原始数据/来源/许可", 10)
+# 11 — deliverables
+s = base_slide("交付物与复现入口", "按第8讲 p.68–70：核心仓库 + 资料仓库 + 报告 PDF + 原始数据/来源/许可", 11)
 links = [
     ("上游原始仓库", "github.com/hpcg-benchmark/hpcg", BLUE),
     ("核心仓库（fork）", "github.com/Drizel-zhui/hpcg  ·  feature/csr-spmv-optimization", BLUE),
@@ -275,7 +284,7 @@ for j, (k, v, col) in enumerate(links):
     txbox(s, 0.62, y + 0.05, 2.0, 0.36, k, size=12.5, color=WHITE, bold=True)
     txbox(s, 2.8, y + 0.035, 9.9, 0.42, v, size=15.5, color=GRAY)
 txbox(s, 0.65, 4.55, 12.0, 2.3,
-      "**报告**　report/项目报告_谢长君_2024141530011.pdf（19 页，固定六章，Word 可编辑源同目录）\n"
+      "**报告**　report/项目报告_谢长君_2024141530011.pdf（24 页，固定六章，Word 可编辑源同目录）\n"
       "**PPT**　slides/答辩_谢长君_2024141530011.pptx（本文件）\n"
       "**原始数据**　results/raw/（CPU/GPU 三轮 CSV、线程伸缩、STREAM、环境、HPCG 报告）\n"
       "**汇总与图**　results/summary/、results/figures/；analysis/build_summary.py、make_figures.py、build_report.py\n"

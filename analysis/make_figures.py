@@ -67,7 +67,7 @@ def system_diagram() -> None:
         "#FFF7ED", "#DD6B20")
     arrow(50, 3, 50, -6)
     ax.text(50, -9.5, "Correctness gate: rel-L2 vs CPU scalar <= 1e-12 (all observed <= 1e-15)   |   3 warm-up + 10 timed launches x 3 independent rounds\n"
-                      "-> median per round -> median of 3 rounds + round CV   |   Roofline: 2*nnz flops / (12*nnz + 16*n + 6) bytes + STREAM Triad roofs",
+                      "-> median per round -> median of 3 rounds + round CV   |   Roofline: 2*nnz flops / (12*nnz + 16*n + 8) bytes + STREAM Triad roofs",
             ha="center", va="top", fontsize=8.6, color="#2D3748")
     ax.set_ylim(-18, 62)
     plt.tight_layout()
@@ -158,7 +158,7 @@ def roofline() -> None:
                     textcoords="offset points", xytext=(-3, 8 if avg in (4, 64) else -14),
                     fontsize=7.2, color=C_CPU, ha="right")
     ax.set_xlim(0.115, 0.18); ax.set_ylim(0, 40)
-    ax.set_xlabel("arithmetic intensity (flop / compulsory byte)   [2*nnz / (12*nnz + 16*n + 6)]")
+    ax.set_xlabel("arithmetic intensity (flop / compulsory byte)   [2*nnz / (12*nnz + 16*n + 8)]")
     ax.set_ylabel("GFLOP/s")
     ax.set_title("Sparsity sweep against empirical STREAM bandwidth roofs", loc="left", fontweight="bold")
     ax.grid(color=C_GRID, alpha=0.7, linewidth=0.6); ax.legend(loc="upper left", frameon=False, fontsize=8.5)

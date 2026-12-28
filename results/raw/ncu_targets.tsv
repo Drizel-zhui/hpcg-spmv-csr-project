@@ -1,0 +1,14 @@
+﻿hpcg_64cube_27pt	gpu_subwarp4
+bcsstk14	gpu_subwarp8
+bcsstk18	gpu_subwarp4
+email-Eu-core	gpu_subwarp16
+wiki-Vote	gpu_subwarp16
+cit-HepPh	gpu_subwarp4
+coAuthorsDBLP	gpu_subwarp4
+web-Google	gpu_subwarp8
+syn_n250000_avg4	gpu_subwarp4
+syn_n250000_avg8	gpu_subwarp8
+syn_n250000_avg16	gpu_subwarp4
+syn_n250000_avg32	gpu_subwarp8
+syn_n250000_avg64	gpu_subwarp16
+syn_n250000_avg128	gpu_warp32_per_row

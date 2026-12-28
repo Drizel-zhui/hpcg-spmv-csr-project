@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/email-Eu-core.csr",1005,1005,25571,"cusparse_spmv_default",0,0,10,1.600000076e-05,1.497600041e-05,1.868800074e-05,3.196374848,20.18374904,2.405028358e-16,5.538129679e-16

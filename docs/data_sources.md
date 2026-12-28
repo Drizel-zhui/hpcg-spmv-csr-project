@@ -8,7 +8,7 @@
 - 界面/引用：Kolodziej et al., *The SuiteSparse Matrix Collection Website Interface*, Journal of Open Source Software 4(35), 1244, 2019.
 - 访问日期：**2026-12-27**；下载接口：`https://sparse.tamu.edu/MM/<group>/<name>.tar.gz`。
 - **许可**：`https://sparse.tamu.edu/about` 明确写明“the matrices themselves are under the CC-BY 4.0 License”；网站软件（除 `ssget` 外）为 MIT，`ssget` 为 BSD-3-Clause（访问日期同上）。原始 Matrix Market 文件的头部保留了各矩阵自带的元数据和附加引用。
-- **我们的修改**：只做存储格式转换：SciPy `mmread` 读入 → 求和重复项 → 去掉显式零 → 按行排序索引 → 写成 `SPMVCSR1` 小端二进制（`int32 nrows,ncols``, `int64 nnz``, `int64 row_ptr[n+1]`, `int32 col_idx[nnz]`, `float64 values[nnz]`）。**未改变数值**，并保留原矩阵名；文件名加 `.csr`，与原 `.mtx` 明确区分。原始 `.tar.gz` 在下载目录保留，哈希记录在 manifest 中。
+- **我们的修改**：只做存储格式转换：SciPy `mmread` 读入 → 求和重复项 → 去掉显式零 → 按行排序索引 → 写成 `SPMVCSR1` 小端二进制（`int32 nrows,ncols`, `int64 nnz`, `int64 row_ptr[n+1]`, `int32 col_idx[nnz]`, `float64 values[nnz]`）。**未改变数值**，并保留原矩阵名；文件名加 `.csr`，与原 `.mtx` 明确区分。原始 `.tar.gz` 在下载目录保留，哈希记录在 manifest 中。
 
 | 矩阵名 | 类别/原描述 | 行 × 列 | nnz | 平均 nnz/行 | 最大行 | 页面 | 转换后 SHA-256（前 16 位） |
 |---|---|---:|---:|---:|---:|---|---|
@@ -36,6 +36,13 @@
 - 行 nnz 的实际均值分别为 4.000000/8.000000/16.000000/32.000000/64.000000/128.000000；最大行 16/27/41/61/102/190；全部无显式零。
 - 许可：本项目生成，随代码以 BSD-3-Clause 发布；生成参数、SHA-256 见 `results/raw/manifests/manifest_synthetic.json`。生成/写入耗时：`0.155–7.5 s` / `0.014–0.7 s`（云端 Xeon 机器）。
 - 这是受控的“稀疏度扫描”：varying mean nnz/row 从 4 到 128，同时保持 n、值域和随机种子结构一致。
+
+### 3.1 2026-12-28 控制变量合成矩阵（10 个）
+
+这两组由同一个 `spmv_opt/scripts/` 流程生成，许可同为本项目 BSD-3-Clause；原始 CSV 与 manifest 在 `results/raw/manifests/manifest_same_nnz.json`、`manifest_skew.json`。
+
+- **固定总 nnz=2,000,000（6 个）**：`scripts/prepare_synthetic.py` 逐次指定 n；n = 500,000 / 250,000 / 125,000 / 62,500 / 31,250 / 15,625 对应 mean nnz/row = 4/8/16/32/64/128；seed=20261228；所有 nnz 严格 2,000,000（scipy.sparse.random + density；已固定）。
+- **固定 n=250,000、nnz=16,000,000、mean=64（4 个）**：新增 `scripts/prepare_skew.py`；每行长度从单位均值 lognormal 生成（σ=0,0.5,1.0,1.5），用最大余数法调整使总 nnz 精确为 16,000,000，每行 `rng.choice(n, size=len, replace=False)` 选不重复列，值 U(0.5,1.5)；seed=20261228+1000k。σ=0 时每行恰 64；σ=1.5 时 max=10,266、p99=678（mean 仍 64，n 仍 250,000）。manifest 的 p99/p99.9/max 字段用于偏斜报告。
 
 ## 4. 本机软件与文档来源
 

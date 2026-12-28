@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/synthetic/syn_n250000_avg16.csr",250000,250000,4000000,"cusparse_spmv_default",0,0,10,0.00036659199,0.0003645440042,0.0003699840009,21.82262629,141.8470927,1.466056956e-16,6.260749576e-16

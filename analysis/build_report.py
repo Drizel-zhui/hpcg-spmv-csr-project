@@ -36,6 +36,10 @@ HPCG = pd.read_csv(SUMMARY / "hpcg_summary.csv")
 THREADS = pd.read_csv(SUMMARY / "thread_scaling.csv")
 ROOF = pd.read_csv(SUMMARY / "roofline.csv")
 STREAM = pd.read_csv(SUMMARY / "stream_summary.csv", index_col=0)
+CONTROL = pd.read_csv(SUMMARY / "supp_controlled_best.csv")
+CONTROL_LONG = pd.read_csv(SUMMARY / "supp_controlled_long.csv")
+NCU = pd.read_csv(SUMMARY / "ncu_roofline.csv")
+CUSP = pd.read_csv(SUMMARY / "gpu_vs_cusparse.csv")
 
 short = {
     "hpcg_64cube_27pt": "HPCG 64³",
@@ -257,7 +261,7 @@ i.bullets([
     "明确不做/不声称：多机 MPI、Multi-GPU、HPCG 整体 solver 优化、生产级 cuSPARSE/MKL 自动调优。HPCG 的临时集成只作为负结果和工程边界分析，见第 4.6 节与资料仓库 docs/HPCG_integration.md。",
 ])
 i.p("围绕上述范围，我们提出并回答四个问题：RQ1，CPU 上向量化、多线程和格式重排各自贡献多少、是否存在“越优化越慢”的反例；RQ2，GPU 的 warp 组织方式如何随行长/偏斜变化；RQ3，该 SpMV 在 Roofline 上离带宽屋顶还有多少，实测 STREAM 参考线能解释什么、不能解释什么；RQ4，把最快的微基准接回真实 HPCG 会发生什么，应用级的瓶颈在哪里。")
-i.p("主要贡献是：① 在 HPCG 官方仓库的 fork 上新增一个完全不改动参考路径、可单独构建测试的 spmv_opt/ 模块与三轮复现脚本；② 对 6 个受控稀疏度合成矩阵、7 个真实结构/图矩阵和 HPCG 64³ 共 14 个数据集做 9 个 CPU kernel 与 5 个 GPU kernel 的系统基准（588 行正确性验证）；③ 用同机 STREAM Triad 建立经验 Roofline，给出不同稀疏度、线程数与 GPU 映射的完整分析；④ 给出 AVX-512 gather、SELL-C、GPU 时钟和 HPCG 集成的可复核负结果，明确不夸大之处。")
+i.p("主要贡献是：① 在 HPCG 官方仓库的 fork 上新增一个完全不改动参考路径、可单独构建测试的 spmv_opt/ 模块与三轮复现脚本；② 对 6 个受控稀疏度合成矩阵、7 个真实结构/图矩阵和 HPCG 64³ 共 14 个数据集做 9 个 CPU kernel 与 5 个 GPU kernel 的系统基准（588 行正确性验证），并补充 10 个固定 nnz/行长偏斜控制变量矩阵、Nsight Compute DRAM 字节审计与 cuSPARSE 外部基线；③ 用同机 STREAM Triad 建立经验 Roofline，给出不同稀疏度、线程数与 GPU 映射的完整分析；④ 给出 AVX-512 gather、SELL-C、GPU 时钟和 HPCG 集成的可复核负结果，明确不夸大之处。")
 
 # ---------------------------------------------------------------------------
 # Two: 方法与系统结构
@@ -392,7 +396,7 @@ i.table(["数据集", "thread/row", "warp32", "subwarp16", "subwarp8", "subwarp4
         widths_cm=[2.7, 2.0, 1.8, 2.1, 1.9, 1.9], font_size=8.0,
         caption="表 4-3　代表性 GPU kernel 吞吐（GFLOP/s；T4，SM clock 1590 MHz，3 轮中位数）")
 i.p("GPU 上几个有代表性的对比：HPCG 64³ 的 thread-per-row 为 13.44、warp32 为 26.31、subwarp4 为 34.13（相对 GPU 基线 2.54×）；avg64 的 thread-per-row 仅 6.84，而 subwarp16 达到 31.74（4.64×）；web-Google（高度不规则、平均 5.57 nnz/行）最好只有 7.80（subwarp8，1.32×）。coAuthorsDBLP 与 cit-HepPh 等图矩阵中 subwarp4 最好，而平均 nnz 更高/最大行长更大的 email-Eu-core 与 wiki-Vote 由 subwarp16 胜出：在偏斜图上，较少的组（多 lane 协作）能吸收个别很长行的归约成本，但会增加短行空转。此权衡无法通过单个“平均 nnz”完全解释，必须看行长方差/最大行长。")
-i.p("与 CPU 最佳对比，GPU 在大规模/长行/规则矩阵清楚领先（avg16–avg128 为 2.8–3.6×，HPCG 1.53×），但在 email-Eu-core 只有 1.01×（6.367 vs 6.284）、cit-HepPh 1.07×、web-Google 1.16×、wiki-Vote 1.17×：这些矩阵的 nnz 量不大或高度偏斜，GPU 的 40 SM/成千上万 warp 的并行度并没有被填满，thread-per-row 与子 warp 的负载不均、归约和启动开销抵消了带宽优势。结论不是“GPU 更好”或“CPU 更好”，而是：**架构匹配要由行数、平均行长、行长偏斜与总 nnz 共同决定**。")
+i.p("与 CPU 最佳对比，GPU 在大规模/长行/规则矩阵清楚领先（avg16–avg128 为 2.8–3.6×，HPCG 1.53×），但在 email-Eu-core 只有 1.01×（6.367 vs 6.284）、cit-HepPh 1.07×、web-Google 1.16×、wiki-Vote 1.17×：这些矩阵的 nnz 量不大或高度偏斜，GPU 的 40 SM/成千上万 warp 的并行度并没有被填满，thread-per-row 与子 warp 的负载不均、归约和启动开销抵消了带宽优势。结论不是“GPU 更好”或“CPU 更好”，而是：架构匹配要由行数、平均行长、行长偏斜与总 nnz 共同决定。")
 i.heading2("4.4 线程伸缩：40 逻辑线程不是线性等于 40×")
 i.image("fig_threads.png", 15.4)
 i.caption("图 4-3　CPU 线程伸缩（avg64 与 HPCG 64³；scalar+OpenMP 与 AVX-512+OpenMP 的 static 版本；1–40 线程）")
@@ -423,8 +427,61 @@ i.table(["配置", "有效", "Raw SpMV GFLOP/s", "SpMV/s", "总/s", "Rating", "�
 i.p("这个负结果与 Amdahl 分析一致地给出了真实边界：SpMV 只占 HPCG 64³ 总时间的 1.12%，即使把它优化到 0 秒，总时间也只从 10.0773 降到约 9.9641 s，按时间倒数估算 rating 最多约 1.410 GFLOP/s（相对 1.3944 约 +1.1%）；而实际应用的瓶颈是 MG 9.93 s。要把“独立 kernel 的 GFLOP/s 提升”转化为“HPCG 的分数提升”，必须优化 ComputeMG/smoother、减少 Halo/同步、并处理验证期间对矩阵的可变修改；本文把这一点明确写为未完成/下一步，而不是将微基准数据包装成端到端成果。")
 i.heading2("4.7 可重复性、有效性与局限")
 i.p("可重复性：全部 code/CSV/manifest 在核心仓库与资料仓库；三轮独立重复。所选择的“最佳 kernel”在 CPU/GPU 上的跨轮 CV 均不超过 3.2%；图/表由 analysis/build_summary.py 与 make_figures.py 从 raw CSV 自动重算，不做手工拷贝。所有输入可用 SHA-256 校验；HPCG 64³ 可用 docs/HPCG_REAL_MATRIX.md 再生。")
-i.p("局限：① 只有单机 40 vCPU + 单张 T4，无多机 MPI、多 GPU，无法评价扩展性；② 该 VM 的 perf_event_paranoid=4、无可用 perf 计数器，故没有硬件 cache-miss/DRAM 计数器，带宽分析依赖 STREAM 与 compulsory 字节模型；③ 未与 MKL/cuSPARSE 等厂商库比较，故不能声称 “比厂商库快”，只能与自实现基线/同一 kernel 变体比较；④ 真实图矩阵大多 sparse directed graph，并不是数值求解器里的 PDE 矩阵，但有代表性；HPCG 64³ 补足了规则 27-point 的真实案例；⑤ 只测了 preformat SELL-C，且构建时间不计入每次 SpMV（已提前说明）；⑥ HPCG 集成失败路径说明“微基准 ≠ 应用”，生产级集成需要 further work。")
+i.p("局限：① 只有单机 40 vCPU + 单张 T4，无多机 MPI、多 GPU，无法评价扩展性；② CPU 侧该 VM 的 vPMU 未暴露：虽然把 perf_event_paranoid 从 4 调到 1 并安装 linux-tools，perf stat 的 cycles/instructions/cache-misses 仍是 <not supported>，故 CPU 带宽分析依赖 STREAM 与 compulsory 字节模型；GPU 侧已用 Nsight Compute 实测 DRAM 字节（4.8.2）；③ 外部基线已补 GPU 的 cuSPARSE default（4.8.3），仍未与 Intel MKL/oneMKL 的 CPU CSR SpMV 比较，且 cuSPARSE 未调 algorithm/default 以外的参数；④ 真实图矩阵大多 sparse directed graph，并不是数值求解器里的 PDE 矩阵，但有代表性；HPCG 64³ 补足了规则 27-point 的真实案例；⑤ 只测了 preformat SELL-C，且构建时间不计入每次 SpMV（已提前说明）；⑥ HPCG 集成失败路径说明“微基准 ≠ 应用”，生产级集成需要 further work。")
 i.p("反直觉结果的价值：本报告的核心学习不在于得到最大数字，而在于用可复现数据识别出：单线程 AVX-512 gather 在 14/14 个矩阵上更慢、SELL-C 在 14/14 个矩阵上输给最佳多线程、GPU 在 email-Eu-core 上只比 CPU 快 1%，HPCG 集成 VALID 却更慢。如果只挑一个最快 case 报告，会得出相反的工程决策。")
+
+i.heading2("4.8 补充验证：控制变量、Nsight 字节审计与 cuSPARSE 外部基线")
+i.p("在初版提交之后，我们又针对三类“最可能被严格评审追问”的问题补做了实验：① 原 4.3 的稀疏度扫描同时改变了行长和总工作集，无法判断因果；② Roofline 的 compulsory 字节是假设值，不是硬件实测；③ 之前只和自实现基线比较，没有 NVIDIA 官方库对照。以下结果来自 2026-12-28 重启同一规格云实例后的 session B；跨 boot 的绝对 GFLOP/s 会有约 10% 漂移，所以 cuSPARSE 对照只使用 session B 内同一时间的 own 与 cuSPARSE 数值，不把它与表 4-1 的旧 session 绝对值混比。原始结果分别在 results/raw/{same_nnz,skew}_*、results/raw/gpu_20261228_r*、results/raw/cusparse_r*、results/raw/ncu_metrics*.csv。")
+i.heading2("4.8.1 固定总 nnz 与行长偏斜的控制变量")
+i.p("原来的图 4-2（n 固定 250,000）从 avg4 到 avg128 时 nnz 从 1M 增到 32M，工作集从约 16MB 增到 388MB，同时越过 33MiB 的 L3；因此“行长变长导致 CPU 吞吐下降”的说法并不成立。为了拆开变量，我们生成两组新矩阵（scripts/prepare_synthetic.py 的 n 可调；新增 scripts/prepare_skew.py）。第一组固定总 nnz=2,000,000，只改变 n 与 mean nnz/row：n=500,000/avg4、250,000/8、125,000/16、62,500/32、31,250/64、15,625/128。第二组固定 n=250,000、nnz=16,000,000、均值 64，只改变行长的对数正态 σ∈{0,0.5,1.0,1.5}（单位均值、每行随机选择不重复列）；σ=1.5 时最大行已达到 10,266、p99=678，但总 nnz 仍严格为 16,000,000。表 4-5 与表 4-6 先给数据，图 4-6 给两种扫描的全貌。")
+same = CONTROL[CONTROL.experiment == "same_nnz"].sort_values("mean_nnz_per_row")
+i.table(["mean nnz/row", "nrows", "CPU 最佳 GFLOP/s", "GPU 最佳 GFLOP/s"],
+        [[f"{r.mean_nnz_per_row:.0f}", f"{int(r.nrows):,}", f"{r.cpu_best_gflops:.2f}", f"{r.gpu_best_gflops:.2f}"]
+         for r in same.itertuples()],
+        widths_cm=[2.2, 2.1, 2.7, 2.7], font_size=8.3,
+        caption="表 4-5　固定总 nnz=2,000,000：只改变 n 与 mean nnz/row（3 轮中位数）",
+        note="六行的 nnz 都严格为 2,000,000；n 从 500k 降到 15,625 时，行均 nnz 从 4 升到 128。随 n 降低，row_ptr 与 y 的行数开销也同比减少（数据总量仍相同）。")
+skew = CONTROL[CONTROL.experiment == "skew"].sort_values("sigma_lognormal")
+i.table(["lognormal σ", "max nnz/row", "p99 nnz/row", "CPU 最佳 GFLOP/s", "GPU 最佳 GFLOP/s"],
+        [[f"{r.sigma_lognormal:.1f}", f"{int(r.max_nnz_per_row):,}", f"{r.p99_nnz_per_row:.0f}",
+          f"{r.cpu_best_gflops:.2f}", f"{r.gpu_best_gflops:.2f}"] for r in skew.itertuples()],
+        widths_cm=[1.7, 1.9, 1.8, 2.4, 2.4], font_size=8.3,
+        caption="表 4-6　固定 n=250,000、nnz=16,000,000、均值 64：只改变行长偏斜（σ=0 的每一行都恰为 64 个 nnz）",
+        note="log-normal 行长用 largest-remainder 调整到总 nnz 精确等于 16,000,000；每行用 rng.choice(replace=False) 选择列，避免显式重复。")
+i.image("fig_controlled.png", 15.5)
+i.caption("图 4-6　控制变量扫描：左为固定总 nnz 的 (n, avg) 扫描，右为固定 n/nnz 的行长偏斜扫描；均为 session B 的三轮中位数")
+i.p("固定总 nnz 后，CPU 最佳从 avg4 的 8.43 GFLOP/s 单调升到 avg128 的 39.40（4.67×），GPU 最佳从 10.19 升到 34.62（3.40×）；这与图 4-2 中 n 固定时 CPU 从 12.55 降到 9.27 的方向相反。因此先前的下降至少主要由数据量/缓存（n 固定时 avg 增大使 nnz 32×）与总行数减少（固定 nnz 时 n 从 500k 降到 15.6k 也减少 32×）共同驱动，而不是“行长越长越慢”。在固定 nnz 下，行长越长意味着每行更多次乘加、row_ptr/y 的行数更少、AVX-512/warp 的向量填充率与并行度更高，带宽利用也更充分。这个控制变量实验修正了解释：行长与工作集是两条独立轴，不能从单条 n 固定的平均 nnz 曲线直接归因。")
+i.p("行长偏斜的扫描给出了第二条独立的发现。在 row 均值固定 64 时，σ 从 0 到 1.5 使最大行从 64 增到 10,266、p99 从 64 增到 678，但最佳 CPU 吞吐只从 9.51 变到 9.04（−5%），最佳 GPU 从 34.11 变到 31.64（−7%）：整体不是灾难性的，因为绝大多数行仍接近均值，负载均衡的最坏尾部只占很小比例的非零元。然而固定 group 的 gpu_subwarp4 从 26.7 降到 19.2（约 −28%），而 warp32 或 subwarp16 在 σ=1.0/1.5 仍可到 30–32 GFLOP/s；σ=0（每行恰 64）时最好的 CPU 甚至是 sell_c32_omp（9.51），说明 SELL-C 的收益依赖“行长高度整齐”，在真实偏斜图上则被重排/padding 的代价抵消。这也再次说明 kernel 选择必须按矩阵 profile（平均、最大、p99、行长分布），不能只用一个平均 nnz。")
+
+i.heading2("4.8.2 Nsight Compute：用硬件计数器审计 compulsory 字节")
+i.p("我们用 T4 上的 Nsight Compute 2025.1.1.0 对 14 个数据集各自的最佳 GPU kernel 做单次 launch 的 profiling（命令入口见 materials/analysis/ncu_all.py；raw metrics 在 results/raw/ncu_metrics.csv）。采集了由硬件计数器直接给出的 dram__bytes_read.sum、dram__bytes_write.sum、gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed、gpu__time_duration.sum、lts__t_sectors_op_read.sum、sm__throughput.avg.pct_of_peak_sustained_elapsed。NCU 的 replay 会改变单次时长，故下表只用实测 DRAM 字节、由它重算的 AI 与 NCU 的“% of peak”来衡量带宽利用，不用 NCU 的绝对时间替换前文 benchmark 的 median。")
+ncu_sort = NCU.sort_values("bytes_ratio", ascending=False).copy()
+ncu_sort["peak_pct"] = ncu_sort["gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"]
+i.table(["数据集", "实测 DRAM MB", "compulsory MB", "实测/compulsory", "DRAM GB/s", "峰值 %"],
+        [[short.get(r.dataset, r.dataset), f"{r.dram_bytes/1e6:.1f}", f"{r.compulsory_bytes/1e6:.1f}",
+          f"{r.bytes_ratio:.2f}×", f"{r.ncu_gbps:.1f}",
+          f"{r.peak_pct:.1f}%"] for r in ncu_sort.itertuples()],
+        widths_cm=[2.45, 1.55, 1.75, 1.55, 1.55, 1.35], font_size=7.8,
+        caption="表 4-7　Nsight Compute 实测的 DRAM 字节与峰值带宽利用率（每行是各自最佳 GPU kernel，单次 launch，应用 replay 前的硬件计数）",
+        note="compulsory MB=12·nnz+8·(n+1)+8·n；实测 DRAM MB=dram__bytes_read.sum+dram__bytes_write.sum。峰值 % 为 NCU 的 gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed；T4 峰值 320 GB/s 与之对应。NCU 的时长包含 replay 开销，故未把其 GFLOP/s 与表 4-1 混用。")
+i.image("fig_ncu.png", 15.5)
+i.caption("图 4-7　左：NCU 实测 DRAM 字节 / compulsory 模型（网页图 web-Google 达 5.05×）；右：真实 DRAM 字节重算 AI 后的 Roofline（实线 T4 320 GB/s 峰值，虚线为同机 STREAM Triad 225.2 GB/s）")
+i.p("实测 DRAM 字节是 compulsory 的 1.40–5.05×：14 个数据集中只有 HPCG 64³ 的比值最低（1.43×）而达到 286.2 GB/s、91.3% T4 峰值；web-Google 实测 383.4MB 对 compulsory 75.9MB（5.05×），因为其 n=916,428、x=7.33MB 已超过 T4 的 L2（4MB），随机图列索引导致每次 x 访问带来 cache-line 之外的重复流量，真实 AI≈0.0266 flop/B；它的 DRAM 吞吐其实有 265.9 GB/s（83.5% 峰值），GFLOP/s 低是因为分母（AI）更低，并非“带宽没用满”。email-Eu-core（13.1%）、wiki-Vote（24.0%）、bcsstk14（30.1%）等小/偏斜矩阵则是真正用不满峰值（占用率/SM 工作少与负载不均），与 4.5 的 compulsory 分析相互印证。")
+i.p("这项审计有三个直接结论：第一，4.5 的 compulsory 线是保守下界，真实 AI 更低，用实测字节画的 Roofline 更陡、GPU 点更贴近峰值线；HPCG 64³ 的 GPU kernel 距 T4 的物理 DRAM 峰值只剩约 9% 的余量，进一步“优化 SpMV kernel”收益很有限。第二，web-Google 等真实图的低 GFLOP/s 主要是随机 x 访问和低 AI，并不是某个子 warp 配置没选对；第三，NCU 也显示 t4 的 shader/SM throughput 远低于 DRAM（HPCG 47% vs DRAM 91%），进一步确认这是 memory-bound 而不是 compute-bound。CPU 侧则未能取得硬件计数器：我们把 perf_event_paranoid 从 4 调到 1 并安装了 linux-tools，但该 VM 的 vPMU 未暴露，perf stat -e cycles,instructions,cache-misses 全部返回 <not supported>（仅 task-clock 等软件事件可用）。因此 CPU 的数字仍是模型+STREAM，不伪造“实测 CPU 字节”；这是明确的局限，而 GPU 侧已用 NCU 补齐。")
+
+i.heading2("4.8.3 cuSPARSE 默认 CSR SpMV 外部基线")
+i.p("同为 session B、同一 T4 锁频与相同 x/CSR 数据（为满足 cuSPARSE API 对 row/column 索引等宽的要求，基线用的 col_idx 转为 int64；我们的 kernel 仍用 int32，故这对基线略不利；cuSPARSE 使用 CUDA 12.8 cusparseSpMV 的 CUSPARSE_SPMV_ALG_DEFAULT，未做算法调优）。我们重测了自己的 5 个 GPU kernel 三轮取 median，再和 cuSPARSE default 的三轮 median 比较。表 4-8 给每个数据集的数据，图 4-8 给比值。")
+cmp = CUSP.sort_values("own_over_cusparse")
+i.table(["数据集", "我方最佳 GPU GFLOP/s", "cuSPARSE GFLOP/s", "我方 / cuSPARSE"],
+        [[short.get(r.dataset, r.dataset), f"{r.own_gflops:.2f}", f"{r.cusparse_gflops:.2f}",
+          f"{r.own_over_cusparse:.2f}×"] for r in cmp.itertuples()],
+        widths_cm=[2.8, 2.7, 2.5, 2.4], font_size=8.0,
+        caption="表 4-8　session B 中我方最佳 GPU kernel 与 NVIDIA cuSPARSE 默认 CSR SpMV 的吞吐对照（3 轮中位数）",
+        note="我方最佳 kernel 的逐数据集名称见 results/summary/gpu_vs_cusparse.csv。相同矩阵数据与 x；cuSPARSE 的索引宽度转换（col_idx→int64）使其内存流量略大。该对照不是对 cuSPARSE 的全面评测，只说明在这一 GPU、这些矩阵上默认库基线的位置。")
+i.image("fig_cusparse.png", 14.6)
+i.caption("图 4-8　session B：我方最佳 GPU kernel / cuSPARSE 默认 SpMV 的 GFLOP/s 比值（几何平均 1.42×；14/14 均大于 1）")
+i.p("结果：14/14 个数据集我方最佳 GPU kernel 都高于 cuSPARSE default，比值几何平均 1.42×、范围 1.02×（web-Google）到 2.51×（bcsstk14）；HPCG 64³ 为 34.17 vs 26.21 GFLOP/s（1.30×），syn avg64 为 31.36 vs 25.40（1.23×），bcsstk14 18.11 vs 7.22（2.51×）、email-Eu-core 7.23 vs 3.13（2.31×）。这说明我们的 subwarp/warp 设计不是“只比自写标量快”的自我循环：在相同 T4、相同矩阵和 x 下，它也能超过 NVIDIA 官方默认 CSR SpMV。需要保留的限定：我们没有调 cuSPARSE 的 algorithm hint、行/列索引联合类型与预处理器；它只是 default 配置的一个外部基线，不是 cuSPARSE 在全部配置下的最优值。")
+i.p("补充实验合计新增了 10 个控制变量矩阵（6 个固定 nnz + 4 个行长偏斜）、3 轮 own GPU（14 矩阵 ×5 kernel）、3 轮 cuSPARSE（14 矩阵）与 14 个 NCU profile。它们没有改变前文主结果，却把三条最容易被质疑的解释补成了可复核的证据：行长效应需要固定工作集才能归因、compulsory 字节只是下界而实测 DRAM 在 HPCG 上已到 91.3% 峰值、自己的 kernel 在 T4 上超过 cuSPARSE 默认基线。")
 
 # ---------------------------------------------------------------------------
 # Five: 结论
@@ -434,14 +491,15 @@ i = Ins(s5._p)
 i.heading2("5.1 结论")
 i.p("按第 8 讲题目（五）的要求，本项目完成了从真实 HPCG 需求 → fork 上游 → 统一 CSR 数据/测试 → CPU 优化（标量、OpenMP、AVX-512、SELL-C）→ GPU 优化（thread-per-row、warp、subwarp）→ STREAM/Roofline → 三轮可复现实验 → 报告/PPT/GitHub 提交的闭环；同时完成了单机 1×T4 的进阶扩展。核心衡量结果：CPU 最佳相对单线程标量基线在 14 个工作负载上几何平均 15.46×、最高 23.94×；GPU 最佳相对 thread-per-row 几何平均 2.33×、最高 4.64×；HPCG 64³ 上 CPU 22.26 GFLOP/s、GPU 34.13 GFLOP/s（约 215 GB/s，达同机 STREAM Triad 经验屋顶的 95.6%）。全部 588 个计时结果与 CPU 标量参考的 rel-L2 ≤5.94e-16；三轮中最佳 kernel 的跨轮 CV≤3.2%。")
 i.p("更细的结论是：① CPU 的主要收益来自行级 OpenMP（20 核/40 线程）；单线程 AVX-512 gather 在全部 14 个矩阵上慢于 scalar（约 0.52–0.87×），AVX-512+OMP 只在 3/14 个矩阵上成为最佳，说明向量化必须匹配行长/访存模式；② SELL-C 的排序重排没有在这 14 个矩阵上超过最佳多线程（0/14），它的收益只在相对单线程；③ GPU 的最优 G 随平均行长/偏斜变化（subwarp4 6/14、8 4/14、16 3/14、warp32 1/14），不存在万能参数；④ 在受控合成扫描上 SpMV 的 AI 约 0.125–0.165，远在 Roofline 的带宽受限区，观察到的 GPU 34.13 在 HPCG 64³ 上接近经验带宽（95.6%），但小规模/偏斜图（email-Eu-core、web-Google）的带宽利用率只有 18–26%，说明 Roofline 只是上界，负载均衡/占用率同样重要；⑤ HPCG 64³ 的 SpMV 只占 1.12% 时间，MG 占 98.55%，独立 kernel 的 1.20×/1.84× 不能冒充端到端加速。")
+i.p("补充实验（4.8）进一步收紧了结论：固定总 nnz=2M 时，CPU 最佳从 avg4 的 8.43 升到 avg128 的 39.40 GFLOP/s（4.67×），GPU 从 10.19 升到 34.62（3.40×），所以 n 固定的原扫描中“随 avg 下降”主要是工作集/缓存与行数变化，而非行长本身越短越好；在 n=250k、nnz=16M、mean=64 下把行长的对数正态 σ 从 0 增到 1.5（max row 64→10,266），最佳 CPU/GPU 只降 5–7%，但固定 subwarp4 降约 28%，说明选组要按 profile。Nsight Compute 的实测 DRAM 字节是 compulsory 的 1.40–5.05×，HPCG 64³ 上实际 DRAM 吞吐 286.2 GB/s = 91.3% T4 峰值（比 STREAM 经验线更接近物理峰值）；web-Google 则是 5.05× compulsory、真实 AI≈0.0266 flop/B，带宽利用 83.5% 但 GFLOP/s 只有 7.08，解释了低吞吐的成因。最后，同 session 的 cuSPARSE default CSR SpMV 对照中，我方最佳 GPU kernel 在 14/14 个矩阵胜出，几何平均 1.42×（1.02–2.51×，HPCG 1.30×），说明它不只是超过自写标量基线。")
 i.heading2("5.2 不足与下一步")
 i.bullets([
     "范围：只有单机单 T4；多机 MPI 与 multi-GPU 未做。下一步可在 2–4 节点上做 Halo/通信与强/弱扩展实验，并测真实 HPCG 多进程。",
-    "测量：VM 无 perf 计数器，无法给出 cache miss、DRAM 事务、指令 CPI 的硬证据；下一步用裸机 perf/AMD uProf、NVIDIA Nsight Compute 或 IPMI 采样。",
-    "基线：未与 Intel MKL Inspector/CSR SpMV 或 cuSPARSE 比较；下一步将 csrmv 作为外部基线，并报告同矩阵、同 x 的三轮结果。",
+    "测量：GPU 侧已用 Nsight Compute 补齐 DRAM 字节/带宽利用率（4.8.2）；CPU 侧该 VM 的 vPMU 不可用（perf stat 仅能取 task-clock，cycles/instructions/cache-misses 均为 <not supported>），下一步在裸机 perf/AMD uProf 或 cache simulator 上补 CPU 的 cache-miss/CPI。",
+    "基线：GPU 的 cuSPARSE default 已补（4.8.3，14/14 胜、几何平均 1.42×）；仍未与 Intel MKL/oneMKL CSR SpMV 比较，且 cuSPARSE 只用默认算法，下一步补 CPU 库和 cuSPARSE algorithm tuning。",
     "算法：未做 CSR5/merge-path/row-splitting/降精度等；下一步在大规模偏斜图上做 merge-based 负载均衡，并测量预处理摊销。",
     "HPCG：当前集成只触及 ComputeSPMV，且 VALID 后仍比 reference 慢；下一步要同时优化 MG smoother、Halo、减少同步，以及以实际 HPCG 的多次迭代/缓存状态为测量条件。",
-    "数据：合成矩阵是均匀随机、无幂律；虽然有 7 个 SuiteSparse 图与 HPCG 真实矩阵，下一步可加更多 PDE/有限元/机器学习稀疏矩阵，并做显著性/置信区间（不只 3 轮）。",
+    "数据：合成矩阵已补 6 个固定总 nnz 的 (n,avg) 扫描与 4 个同 n/nnz 的 lognormal 行长偏斜扫描（4.8.1）；下一步可加更多幂律/真实 PDE矩阵，并把主结果的 3 轮重复提升到 5–10 轮、给出置信区间。",
 ])
 i.p("总体而言，本项目达到了“完整、可复现、以真实 HPCG 为上游、覆盖题目要求的 CSR/向量化/多线程/不同稀疏度带宽与 Roofline”的目标，并把所有未达标的猜测（AVX-512 一定快、SELL-C 一定好、GPU 一定赢、HPCG 集成一定提分）用数据否定；这比只呈现一个最高数字更符合课程“从真实需求转化为架构方案并建模仿真”的本意。")
 
@@ -463,7 +521,7 @@ i.bullets([
     "代码正确性：test_spmv 的 3×3 手算例（期望 [5,6,19]）与 257×193、含零行随机矩阵测试通过；14 个矩阵 × (9 CPU + 5 GPU) × 3 轮 = 588 行计时记录都与 CPU scalar 参考比较，最大 rel-L2=5.94e-16、max_rel_err=9.17e-12；阈值 1e-12。",
     "实验可靠性：三轮独立重复；每轮 3 warmup+10 计时，报告轮内中位数/轮间 CV；所选最佳 kernel 的跨轮 CV≤3.2%。GPU 未锁频首轮因波动大被剔除，锁频证据保留；CPU/GPU 线程、时钟、编译器 flags 均写入 environment.txt。",
     "数据来源：SuiteSparse 页面/许可（CC-BY-4.0）与下载日期、tar/CSR SHA-256 在 manifest 和 docs/data_sources.md；HPCG 64³ 的 A.dat SHA-256 及转换脚本在 docs/HPCG_REAL_MATRIX.md；生成种子/参数在 manifest_synthetic.json。",
-    "分析可重算：报告 headline、表格和全部图由 results/raw 的原始 CSV 经 analysis/build_summary.py、make_figures.py 自动生成；不依赖人工填表。本报告的所有数值引用了对应的原始文件或 summary 文件。",
+    "分析可重算：报告 headline、表格和全部图由 results/raw 的原始 CSV 经 analysis/build_summary.py、make_figures.py 自动生成；4.8 的补充结果由 results/raw/{same_nnz,skew}_*、gpu_20261228_r*、cusparse_r*、ncu_metrics.csv 经 analysis/build_supplement.py、make_supp_figures.py 自动生成，不依赖人工填表。本报告的所有数值引用了对应的原始文件或 summary 文件。",
     "负结果/失败可核：AVX-512 单线程与 SELL-C 的较差结果保留；HPCG 第一次集成的 INVALID 报告与修正后的 VALID 但更慢的报告均保留在 results/raw/hpcg_reports/，没有删除失败证据。",
     "最终检查：三仓库 public/链接/PR 状态、commit 作者/邮箱（Drizel-zhui / 219619891+Drizel-zhui@users.noreply.github.com）与学习通答题框 URL 已核对；核心仓库的 fork 源为 hpcg-benchmark/hpcg，未造假 fork。",
 ])
@@ -490,6 +548,8 @@ refs = [
     "[6] M. Kreutzer, G. Hager, G. Wellein, H. Fehske, A. R. Bishop. A unified sparse matrix data format for efficient general SpMV on modern processors with wide SIMD units. SIAM J. Sci. Comput. 36(5), C401–C423, 2014（SELL-C-σ）.",
     "[7] NVIDIA Tesla T4 Datasheet / NVIDIA GPU Cloud: T4 16GB GDDR6, 320 GB/s, 40 SM, sm_75（本机实际 STREAM 225.21 GB/s，实测值优先）.",
     "[8] 课程资料：第8讲-最终版.pdf p.61–70（选题与评分）、项目报告模板（报告格式）；项目资料仓库 " + MATERIALS_URL + " 与其中的 docs/。",
+    "[9] NVIDIA Nsight Compute 2025.1.1.0, Nsight Compute CLI metrics documentation（dram__bytes_read/write、gpu__dram_throughput、gpu__time_duration；实验中实际采集的命令与 raw CSV 见 results/raw/ncu_metrics.csv）。",
+    "[10] NVIDIA CUDA Toolkit 12.8, cuSPARSE Library: generic cusparseSpMV（CUSPARSE_SPMV_ALG_DEFAULT，参考实现见 cuda/bench_cusparse.cu）。",
 ]
 for x in refs:
     i.p(x, size=9, first=False, after=2, line=1.1)
@@ -504,6 +564,7 @@ i.el.addnext(ap._p)
 i.el = ap._p
 i.p("核心仓库：https://github.com/Drizel-zhui/hpcg （分支 feature/csr-spmv-optimization；commits 0a43b12、cd0b0ce）。资料仓库：" + MATERIALS_URL + "。上游 PR：" + PR_URL + "。")
 i.p("本报告涉及的文件：results/summary/headline.csv（主结果）、cpu_summary.csv、gpu_summary.csv、cpu_gflops_wide.csv、gpu_gflops_wide.csv、thread_scaling.csv、roofline.csv、hpcg_summary.csv、stream_summary.csv；results/raw/（原始 CSV/log、三轮 dirs、threads_*、env、manifests、hpcg_reports）；results/figures/（fig_system, fig_ladders, fig_sparsity, fig_threads, fig_roofline, fig_hpcg_breakdown）；docs/data_sources.md、experiment_log.md、HPCG_REAL_MATRIX.md、HPCG_integration.md、design_decisions.md；analysis/build_summary.py、make_figures.py、build_report.py。")
+i.p("4.8 补充材料：results/summary/supp_controlled_best.csv、supp_controlled_long.csv、gpu_20261228_summary.csv、cusparse_summary.csv、gpu_vs_cusparse.csv、ncu_roofline.csv；results/raw/{same_nnz,skew}_{cpu,gpu}_r1..r3、gpu_20261228_r1..r3、cusparse_r1..r3、ncu_metrics.csv、ncu_metrics_wide.csv、manifests/manifest_skew.json、manifests/manifest_same_nnz.json；results/figures/fig_controlled.png、fig_ncu.png、fig_cusparse.png；analysis/build_supplement.py、make_supp_figures.py、ncu_all.py；scripts/prepare_skew.py、cuda/bench_cusparse.cu。")
 i.p("复现最短路径（详见 README）：克隆核心仓库 → cmake -S spmv_opt -B build_spmv → cmake --build → test_spmv → 数据脚本 → run_suite.sh cpu/gpu 3 轮 → build_summary.py / make_figures.py → 本报告 build_report.py。原始数据的时间、环境、hash、许可均可在资料仓库逐项核对。", size=9.5)
 
 # ---------------------------------------------------------------------------

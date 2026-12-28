@@ -23,6 +23,13 @@
 - **Roofline**：实测 CPU STREAM Triad **98.66 GB/s**、T4 **225.21 GB/s**；SpMV 的算术强度约 0.125–0.165 flop/byte，硬件 roofline 交点远离该区间 → 典型 memory-bound。
 - **重要负结果**：单线程 AVX-512 gather 在全部 14 个矩阵上都不如标量（随机访问的 gather 代价压过向量收益）；SELL-C 在多数随机/真实矩阵上也不如 scalar+OpenMP。CPU 的主要收益来自 **40 线程 OpenMP**，AVX-512 只在 3/14 个矩阵上取得最佳配置。HPCG 集成得到 VALID 但比 reference 慢，故不宣称应用级加速（详见 `docs/HPCG_integration.md`）。
 
+### 2026-12-28 补充验证（v2，报告 4.8）
+
+- **控制变量**：固定总 nnz=2,000,000 时，CPU 最佳从 avg4 的 8.43 升到 avg128 的 39.40 GFLOP/s（4.67×），GPU 10.19→34.62（3.40×）；固定 n/nnz/mean64 只变行长 lognormal σ（0→1.5，max 64→10,266）时，最佳 CPU/GPU 只降 5–7%，但固定 subwarp4 降约 28%。说明原 n 固定扫描中“avg 越大越慢”主要来自总工作集/缓存，不是行长本身。
+- **Nsight Compute 实测**：14 个最佳 GPU kernel 的 DRAM 总字节是 compulsory 模型的 **1.40–5.05×**；HPCG 64³ 实际 **286.2 GB/s = 91.3% T4 峰值**；web-Google 5.05×（随机 x 导致），真实 AI≈0.0266 flop/B、带宽利用 83.5% 但 GFLOP/s 仅 7.08。CPU vPMU 仍未暴露（perf events `<not supported>`），CPU 仍依赖 STREAM+字节模型。
+- **cuSPARSE default 外部基线**：同一 session B、同 T4/CSR/x，我方最佳 GPU kernel 在 **14/14 个矩阵**胜出，几何平均 **1.42×**（1.02–2.51×；HPCG 1.30×、bcsstk14 2.51×）。
+- 新数据/图/表：`results/summary/{supp_controlled_best,supp_controlled_long,gpu_20261228_summary,cusparse_summary,gpu_vs_cusparse,ncu_roofline}.csv`；`results/figures/{fig_controlled,fig_ncu,fig_cusparse}.png`；分析脚本 `analysis/build_supplement.py`、`make_supp_figures.py`、`ncu_all.py`；核心新增 `scripts/prepare_skew.py`、`cuda/bench_cusparse.cu`。
+
 ## 目录
 
 | 路径 | 内容 |

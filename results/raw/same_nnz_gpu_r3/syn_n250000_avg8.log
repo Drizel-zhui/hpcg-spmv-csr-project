@@ -1,0 +1,8 @@
+device=Tesla T4 sm_75 SMs=40 globalMem=15636037632
+matrix=data/same_nnz/syn_n250000_avg8.csr nrows=250000 nnz=2000000 reps=10 warmup=3
+gpu_thread_per_row         blocks=977    block=256  median=0.00027184   s  14.7145    GFLOP/s  103.002   GB/s  relL2=0
+gpu_warp32_per_row         blocks=31250  block=256  median=0.000469184  s  8.52544    GFLOP/s  59.6781   GB/s  relL2=1.196e-16
+gpu_subwarp16              blocks=15625  block=256  median=0.000233824  s  17.1069    GFLOP/s  119.748   GB/s  relL2=1.19584e-16
+gpu_subwarp8               blocks=7813   block=256  median=0.000172224  s  23.2256    GFLOP/s  162.579   GB/s  relL2=1.18864e-16
+gpu_subwarp4               blocks=3907   block=256  median=0.000184832  s  21.6413    GFLOP/s  151.489   GB/s  relL2=1.1709e-16
+wrote results/same_nnz_gpu_r3/syn_n250000_avg8.csv

@@ -18,7 +18,7 @@
 | 12 | bytes 口径 | 使用 compulsory bytes=12nnz+8(n+1)+8n，不含 x（x 多可驻留缓存，含它会把缓存复用算成流量）；另提供 `gbps_compulsory` 列。Roofline 的 AI=2nnz/bytes；同时明确其局限。 |
 | 13 | 是否把 HPCG 集成算成功 | 做了临时集成，先 INVALID（`TestCG` 对角元被改），修复后 VALID 但 raw SpMV 15.12 < reference 18.55，且整体 rating 从 1.3944 到 1.3892。因此**不把它算优化成果**，核心仓库不带集成补丁，报告作为负结果和 Amdahl 局限。 |
 | 14 | Roofline 参考线 | 用同一机器的 STREAM Triad 实测（CPU 98.66 GB/s、T4 225.21 GB/s），不拿厂商峰值代替实测；同时报告 T4 320 GB/s datasheet 与 225 实测之间仍有差距。少量点高于经验线用缓存复用/测量口径解释，不掩盖。 |
-| 15 | 报告与展示 | 报告按模板六章，先表后图再原因；PPT 只做 8–10 页答辩概括；原始 CSV/log 全留资料仓库，报告中的每个数字可追溯到 summary/raw。 |
+| 15 | 报告与展示 | 报告按模板六章，先表后图再原因；PPT 只做 11 页答辩概括；原始 CSV/log 全留资料仓库，报告中的每个数字可追溯到 summary/raw。 |
 
 ## 需要强调的取舍
 

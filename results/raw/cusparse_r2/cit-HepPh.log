@@ -1,0 +1,1 @@
+cusparse_spmv_default    median=5.1488e-05 s  16.3758 GFLOP/s  relL2=2.54246e-16

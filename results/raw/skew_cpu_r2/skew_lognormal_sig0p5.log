@@ -1,0 +1,14 @@
+matrix=data/skew/skew_lognormal_sig0p5.csr nrows=250000 ncols=250000 nnz=16000000 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.0833148    s  0.384086   GFLOP/s  2.35252   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=0.00373923   s  8.5579     GFLOP/s  52.4172   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=0.00370661   s  8.63323    GFLOP/s  52.8785   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.0965369    s  0.33148    GFLOP/s  2.03031   GB/s  relL2=2.80497e-16
+csr_avx512_omp_static        threads=40  median=0.00358172   s  8.93426    GFLOP/s  54.7223   GB/s  relL2=2.80497e-16
+csr_avx512_omp_dynamic       threads=40  median=0.00356876   s  8.96669    GFLOP/s  54.921    GB/s  relL2=2.80497e-16
+  built sell_c8_omp chunks=31250 padded_nnz=16001664 build_ms=799.451
+sell_c8_omp                  threads=40  median=0.00858671   s  3.72669    GFLOP/s  22.826    GB/s  relL2=0
+  built sell_c16_omp chunks=15625 padded_nnz=16003584 build_ms=812.542
+sell_c16_omp                 threads=40  median=0.00888538   s  3.60142    GFLOP/s  22.0587   GB/s  relL2=0
+  built sell_c32_omp chunks=7813 padded_nnz=16007808 build_ms=824.059
+sell_c32_omp                 threads=40  median=0.00843784   s  3.79244    GFLOP/s  23.2287   GB/s  relL2=0
+wrote results/skew_cpu_r2/skew_lognormal_sig0p5.csv

@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/cit-HepPh.csr",34546,34546,421578,"cusparse_spmv_default",0,0,10,5.206400156e-05,5.084799975e-05,5.32479994e-05,16.19460615,107.7842623,2.542464868e-16,1.03124412e-15
