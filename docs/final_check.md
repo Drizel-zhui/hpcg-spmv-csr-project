@@ -58,6 +58,9 @@
 - 数据来源/许可：`docs/data_sources.md`（SuiteSparse CC-BY-4.0、HPCG BSD-3-Clause、合成矩阵由本项目生成）与 `results/raw/manifests/*.json`（URL/日期/哈希；新 `manifest_skew.json`/`manifest_same_nnz.json`）。
 - 资料仓库自身 LICENSE=CC-BY-4.0（文字/图）；代码遵循核心仓库 HPCG 的 BSD-3-Clause。
 
+- 测试：`ALL TESTS PASSED (AVX-512)`（本地与云端 g++/AVX-512 构建均通过）；3 轮中最佳 kernel 的轮间 CV CPU/GPU 均 ≤3.2%（`results/summary/cpu_summary.csv` / `gpu_summary.csv`）。主结果 588 行正确性数据的 rel-L2 最大 5.94e-16、max_rel_err 最大 9.17e-12。
+- 复现脚本端到端：旧节点（保留 data/）实际跑通 `bash spmv_opt/scripts/run_suite.sh cpu 40 1`（RUN_SUITE_OK，300s 内结束，重建 build_spmv、14 矩阵、生成 `results/cpu_r1/` 28 文件）；`nvidia-smi -lgc 1590,1590` 后 `bash spmv_opt/scripts/run_suite.sh gpu 1` 也 RUN_SUITE_GPU_OK（14 矩阵×5 CUDA kernel，28 文件）。日志在 `results/raw/validation/run_suite_cpu_40_1_round1.log`、`run_suite_gpu_40threads_round1.log`。这补上了只审阅脚本未实跑的缺口。
+
 ## 4. 学习通答题框
 
 `submission/学习通答题框.txt` 已填：

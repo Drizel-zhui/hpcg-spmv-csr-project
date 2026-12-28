@@ -1,0 +1,31 @@
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /root/spmv/build_gpu
+Consolidate compiler generated dependencies of target spmv_stream_cpu
+Consolidate compiler generated dependencies of target spmv_stream_gpu
+Consolidate compiler generated dependencies of target spmv_opt
+[ 14%] Built target spmv_stream_cpu
+[ 28%] Built target spmv_stream_gpu
+[ 42%] Built target spmv_opt
+Consolidate compiler generated dependencies of target spmv_bench
+Consolidate compiler generated dependencies of target test_spmv
+Consolidate compiler generated dependencies of target spmv_bench_gpu
+Consolidate compiler generated dependencies of target spmv_bench_cusparse
+[ 57%] Built target spmv_bench
+[ 71%] Built target test_spmv
+[ 85%] Built target spmv_bench_gpu
+[100%] Built target spmv_bench_cusparse
+gpu round 1: syn_n250000_avg128
+gpu round 1: syn_n250000_avg16
+gpu round 1: syn_n250000_avg32
+gpu round 1: syn_n250000_avg4
+gpu round 1: syn_n250000_avg64
+gpu round 1: syn_n250000_avg8
+gpu round 1: bcsstk14
+gpu round 1: bcsstk18
+gpu round 1: cit-HepPh
+gpu round 1: coAuthorsDBLP
+gpu round 1: email-Eu-core
+gpu round 1: hpcg_64cube_27pt
+gpu round 1: web-Google
+gpu round 1: wiki-Vote
