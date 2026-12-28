@@ -83,3 +83,14 @@
 - 结果：我方 CPU best 在 12/14 胜出、几何平均 1.185×；但 **HPCG 64³ oneMKL 36.23 vs 我方 19.66 GFLOP/s（0.54×）**，email-Eu-core 6.84 vs6.22（0.91×）。因此报告把 oneMKL 列为外部基线并如实写：规则结构化 HPCG 矩阵上 vendor 库明显更强，不能声称全面超过厂商库。这是 session B 的公平同场比较；不替换主表 session A 的 numbers。
 
 - 17:15–17:25：另做临时 oneMKL-in-HPCG 集成（`/root/hpcg_mkl`，从带 TestCG 对角回退的集成副本复制）：`OptimizeProblem` 创建 `mkl_sparse_d_create_csr` handle（hint+optimize在计时外），`ComputeSPMV` 调 `mkl_sparse_d_mv`。HPCG VALID，raw SpMV 0.115468 s /18.177 GFLOP/s vs reference 0.127237 s /16.496（约+10%）；但 DDOT 0.31353 s vs0.02032（约15×慢），WAXPBY0.0196 vs0.0138，Total10.2109 vs9.82935、rating1.37085 vs1.42909 →整体更差。试 `MKL_THREADING_LAYER=GNU`、`MKL_WAIT_POLICY=PASSIVE`、`KMP_BLOCKTIME=0`、移除全局 `mkl_set_num_threads`，DDOT仍0.31–0.35s。结论是线程层冲突；该集成不进入核心仓库，报告4.8.4与 `docs/HPCG_integration.md` §4 如实声明为负结果。
+
+
+## 8. 2026-12-28 17:48–18:10：两节点 OpenMPI 4.1.2 HPCG 强/弱扩展
+
+- 用户提供第二台同规格节点 8.156.37.41；旧节点 8.156.74.104 仍在线。两台各自 40 vCPU / 152 GiB / T4，处同一 VPC：新 172.25.60.236、旧 172.25.60.235。
+- 在两台安装 `openmpi-bin libopenmpi-dev`（Open MPI 4.1.2）；新节点生成 ed25519 密钥，公开钥写入两机 `/root/.ssh/authorized_keys`；用私网 IP 做 SSH/MPI（公网 IP + hostfile 的初次启动出现 Open MPI peer 警告并挂起，改为同 VPC 私网 + `--mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0` 后正常）。
+- 两机均用 `/root/hpcg_work`（上游 commit 114602d）以 `-DHPCG_ENABLE_MPI=ON -DHPCG_ENABLE_OPENMP=ON -DHPCG_ENABLE_CONTIGUOUS_ARRAYS=ON -DCMAKE_CXX_FLAGS='-O3 -march=native -I/usr/lib/x86_64-linux-gnu/openmpi/include -I/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi'` 构建 MPI 版 `xhpcg`（注意 HPCG 旧 CMake 只 link MPI libraries、没有 target include，需要手动加 include path）。
+- 运行：`mpirun --allow-run-as-root --hostfile hosts_private.txt --mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0 -np 2 --bind-to none --wdir ... -x OMP_NUM_THREADS=<20|40> -x OMP_PROC_BIND=close -x OMP_PLACES=cores -x OMP_WAIT_POLICY=active /root/hpcg_mpi_build/xhpcg`。
+- 强扩展：`hpcg.dat` 的每 rank 局部网格写 `32 64 64`（npx=2 ⇒ 全局 64×64×64，与单节点基线同工作量）；弱扩展：局部 `64 64 64`（全局 128×64×64，每节点局部工作量与单节点相同）。单节点基线另外在同 session 旧节点运行：20 threads rating 1.60129、40 threads 1.41998。
+- HPCG MPI 结果：强 2×20 = rating 3.1611（1.974×, 98.7%）；强 2×40 = 2.75116（1.937×, 96.9%）；弱 2×20 =3.03194（1.893×,94.7%）；弱 2×40=2.66363（1.876×,93.8%）。全部 VALID。原始 6 份报告在 `results/raw/hpcg_mpi/`，解析脚本 `analysis/build_mpi_summary.py` → `results/summary/mpi_scaling.csv`，图 `fig_mpi_scaling.png`，报告 4.8.5/表 4-10/图 4-10。
+- 观察：20 threads/node 在两节点强/弱扩展均优于 40 threads/node（3.161>2.751、3.032>2.664），SMT 对 HPCG 64³ 的 MG/Smoother 无益；MPI 强/弱扩展效率 93.8–98.7%。仍未做 multi-GPU、>2节点、GPU+MPI 混合。

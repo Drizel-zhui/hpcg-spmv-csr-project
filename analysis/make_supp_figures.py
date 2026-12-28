@@ -111,4 +111,30 @@ ax.set_title("CPU vs oneMKL: own wins 12/14, but HPCG 64³ is 0.54× (19.66 vs 3
 ax.grid(axis="x", color=C_GRID, alpha=0.7, linewidth=0.6); ax.set_axisbelow(True)
 plt.tight_layout()
 fig.savefig(FIG / "fig_mkl.png", bbox_inches="tight"); plt.close(fig)
+
+# 5 — two-node HPCG MPI scaling (strong and weak)
+mpi = pd.read_csv(SUM / "mpi_scaling.csv")
+fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.1), sharey=True)
+for ax, scaling, title in [
+    (axes[0], "strong", "Strong scaling: same global 64³"),
+    (axes[1], "weak", "Weak scaling: same local work per node"),
+]:
+    x = np.arange(2); w = 0.33
+    one = []; two = []; labels = []
+    for j, tpp in enumerate((20, 40)):
+        b = mpi[(mpi.nodes == 1) & (mpi.threads_per_process == tpp)].iloc[0]
+        c = mpi[(mpi.scaling == scaling) & (mpi.nodes == 2) & (mpi.threads_per_process == tpp)].iloc[0]
+        one.append(b.hpcg_rating); two.append(c.hpcg_rating); labels.append(f"{tpp} threads/node")
+        eff = c.parallel_efficiency_pct; sp = c.speedup_vs_single_same_threads
+        ax.text(j, max(one[-1], two[-1]) + 0.10, f"{sp:.2f}×\n{eff:.1f}%", ha="center", va="bottom", fontsize=8.3, color="#2D3748")
+    ax.bar(x - w/2, one, w, label="1 node", color="#A0AEC0")
+    ax.bar(x + w/2, two, w, label="2 nodes", color="#2B6CB0")
+    ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=9)
+    ax.set_ylim(0, 3.8); ax.set_ylabel("HPCG rating (GFLOP/s)")
+    ax.set_title(title, loc="left", fontsize=10.5, fontweight="bold")
+    ax.grid(axis="y", color=C_GRID, alpha=0.7, linewidth=0.6); ax.set_axisbelow(True)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+plt.suptitle("Two-node OpenMPI 4.1.2 + OpenMP HPCG scaling (strong: global 64³; weak: global 128×64×64)", fontsize=10.5, fontweight="bold", y=1.02)
+plt.tight_layout()
+fig.savefig(FIG / "fig_mpi_scaling.png", bbox_inches="tight"); plt.close(fig)
 print("supplementary figures written")

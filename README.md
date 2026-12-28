@@ -29,6 +29,7 @@
 - **Nsight Compute 实测**：14 个最佳 GPU kernel 的 DRAM 总字节是 compulsory 模型的 **1.40–5.05×**；HPCG 64³ 实际 **286.2 GB/s = 91.3% T4 峰值**；web-Google 5.05×（随机 x 导致），真实 AI≈0.0266 flop/B、带宽利用 83.5% 但 GFLOP/s 仅 7.08。CPU vPMU 仍未暴露（perf events `<not supported>`），CPU 仍依赖 STREAM+字节模型。
 - **cuSPARSE default 外部基线**：同一 session B、同 T4/CSR/x，我方最佳 GPU kernel 在 **14/14 个矩阵**胜出，几何平均 **1.42×**（1.02–2.51×；HPCG 1.30×、bcsstk14 2.51×）。
 - **oneMKL CPU 外部基线**：同一 session B、同 40 线程，oneMKL 2026.3 默认 `mkl_sparse_d_mv` 对照我方最佳 CPU kernel；我方 **12/14 胜**、几何平均 **1.185×**，但 HPCG 64³ 为 **19.66 vs 36.23 GFLOP/s（0.54×）**、email-Eu-core 0.91× → 规则结构化矩阵上 oneMKL 的 inspector 更强，不能声称全面超过厂商库。
+- **两节点 MPI HPCG 强/弱扩展**（2026-12-28，新节点 + 旧节点；同 VPC 私网 172.25.60.235/236；OpenMPI 4.1.2，每节点 1 rank，20/40 OpenMP threads/rank）：强扩展（同一全局 64³）加速 **1.974× / 1.937×**，并行效率 **98.7% / 96.9%**；弱扩展（每节点局部 64³，全局 128×64×64）加速 **1.893× / 1.876×**，效率 **94.7% / 93.8%**。所有 6 次 HPCG VALID；20 threads/node 反而优于 40。具体数据 `results/summary/mpi_scaling.csv`、`results/raw/hpcg_mpi/`、`fig_mpi_scaling.png`，报告 4.8.5。
 - 新数据/图/表：`results/summary/{supp_controlled_best,supp_controlled_long,gpu_20261228_summary,cusparse_summary,gpu_vs_cusparse,ncu_roofline}.csv`；`results/figures/{fig_controlled,fig_ncu,fig_cusparse}.png`；分析脚本 `analysis/build_supplement.py`、`make_supp_figures.py`、`ncu_all.py`；核心新增 `scripts/prepare_skew.py`、`cuda/bench_cusparse.cu`。
 
 ## 目录

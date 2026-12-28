@@ -1,0 +1,7 @@
+file,scaling,topology,processes,threads_per_process,nodes,total_threads,global_nx,global_ny,global_nz,valid,benchmark_total_s,raw_total_gflops,raw_spmv_gflops,hpcg_rating,single_node_baseline_rating,speedup_vs_single_same_threads,parallel_efficiency_pct
+hpcg64_strong_2node_2x20.txt,strong,2node_x20,2,20,2,40,64,64,64,VALID,10.1658,3.27322,22.7729,3.1611,1.60129,1.9740958851925632,98.70479425962816
+hpcg64_strong_2node_2x40.txt,strong,2node_x40,2,40,2,80,64,64,64,VALID,11.6602,2.85371,24.5402,2.75116,1.41998,1.9374639079423654,96.87319539711827
+hpcg64_1node_20threads.txt,strong/weak baseline,1node_x20,1,20,1,20,64,64,64,VALID,11.6919,1.62627,16.2162,1.60129,1.60129,1.0,100.0
+hpcg64_1node_40threads.txt,strong/weak baseline,1node_x40,1,40,1,40,64,64,64,VALID,13.1897,1.44159,16.4961,1.41998,1.41998,1.0,100.0
+hpcg64_2node_2x20threads.txt,weak,2node_x20,2,20,2,40,128,64,64,VALID,12.2042,3.1339,26.0008,3.03194,1.60129,1.8934359172916835,94.67179586458417
+hpcg64_2node_2x40threads.txt,weak,2node_x40,2,40,2,80,128,64,64,VALID,10.3967,2.75906,25.2702,2.66363,1.41998,1.8758221946787983,93.79110973393992
