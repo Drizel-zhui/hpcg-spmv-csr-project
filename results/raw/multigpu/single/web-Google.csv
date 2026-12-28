@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/web-Google.csr",916428,916428,5105039,"gpu_subwarp8",28639,256,10,0.001307711959,0.001306527972,0.001310719967,7.807589378,58.05814001,1.739888445e-16,1.55266988e-15

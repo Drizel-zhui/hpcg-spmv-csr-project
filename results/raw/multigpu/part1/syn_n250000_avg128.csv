@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"/root/spmv/data/partition/syn_n250000_avg128.part1.csr",124954,250000,15999941,"gpu_warp32_per_row",15620,256,10,0.0008907200098,0.0008888319731,0.0008928959966,35.92585958,217.7997147,3.354141203e-16,1.406169706e-15

@@ -30,6 +30,7 @@
 - **cuSPARSE default 外部基线**：同一 session B、同 T4/CSR/x，我方最佳 GPU kernel 在 **14/14 个矩阵**胜出，几何平均 **1.42×**（1.02–2.51×；HPCG 1.30×、bcsstk14 2.51×）。
 - **oneMKL CPU 外部基线**：同一 session B、同 40 线程，oneMKL 2026.3 默认 `mkl_sparse_d_mv` 对照我方最佳 CPU kernel；我方 **12/14 胜**、几何平均 **1.185×**，但 HPCG 64³ 为 **19.66 vs 36.23 GFLOP/s（0.54×）**、email-Eu-core 0.91× → 规则结构化矩阵上 oneMKL 的 inspector 更强，不能声称全面超过厂商库。
 - **两节点 MPI HPCG 强/弱扩展**（2026-12-28，新节点 + 旧节点；同 VPC 私网 172.25.60.235/236；OpenMPI 4.1.2，每节点 1 rank，20/40 OpenMP threads/rank）：强扩展（同一全局 64³）加速 **1.974× / 1.937×**，并行效率 **98.7% / 96.9%**；弱扩展（每节点局部 64³，全局 128×64×64）加速 **1.893× / 1.876×**，效率 **94.7% / 93.8%**。所有 6 次 HPCG VALID；20 threads/node 反而优于 40。具体数据 `results/summary/mpi_scaling.csv`、`results/raw/hpcg_mpi/`、`fig_mpi_scaling.png`，报告 4.8.5。
+- **两节点 × 两块 Tesla T4 数据并行 SpMV**：每个 T4 处理等 nnz 行块，x 全向量复制（计时内无 Halo），选每个矩阵单 GPU 最佳 kernel。四矩阵 aggregate GFLOP/s：HPCG 64³ 67.01、avg64 65.91、avg128 71.85、web-Google 15.50；加速 **1.962–1.989×**、效率 **98.1–99.4%**。限定：这不是 x 也分布式的完整多 GPU 求解器，未接入 HPCG；报告 4.8.6 / 表4-11 / 图4-11；数据 `results/raw/multigpu/`、`multigpu_scaling.csv`、`analysis/build_multigpu_summary.py`。
 - 新数据/图/表：`results/summary/{supp_controlled_best,supp_controlled_long,gpu_20261228_summary,cusparse_summary,gpu_vs_cusparse,ncu_roofline}.csv`；`results/figures/{fig_controlled,fig_ncu,fig_cusparse}.png`；分析脚本 `analysis/build_supplement.py`、`make_supp_figures.py`、`ncu_all.py`；核心新增 `scripts/prepare_skew.py`、`cuda/bench_cusparse.cu`。
 
 ## 目录
@@ -42,7 +43,7 @@
 | `results/summary/` | 由 `analysis/build_summary.py` 重算的汇总：`headline.csv`、`cpu_summary.csv`、`gpu_summary.csv`、`thread_scaling.csv`、`roofline.csv`、`hpcg_summary.csv`、`stream_summary.csv` 等 |
 | `results/figures/` | 6 张报告图：系统数据流、CPU/GPU 优化阶梯、稀疏度扫描、Roofline、线程伸缩、HPCG 时间分解 |
 | `analysis/` | `build_summary.py`（三轮→中位数/CV/加速比）、`make_figures.py`（全部图） |
-| `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`HPCG_MPI_SCALING.md`、`design_decisions.md` |
+| `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`HPCG_MPI_SCALING.md`、`MULTIGPU_SPMV_SCALING.md`、`design_decisions.md` |
 | `submission/` | 学习通答题框可直接粘贴的答案与最终核对清单 |
 | `template/` | 课程《项目报告模板》原件（生成报告/复算排版的输入；版权属课程提供方） |
 | `LICENSE` | 文字/图表 CC-BY-4.0；代码遵循核心仓库 HPCG 的 BSD-3-Clause |

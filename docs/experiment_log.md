@@ -93,10 +93,19 @@
 - 运行：`mpirun --allow-run-as-root --hostfile hosts_private.txt --mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0 -np 2 --bind-to none --wdir ... -x OMP_NUM_THREADS=<20|40> -x OMP_PROC_BIND=close -x OMP_PLACES=cores -x OMP_WAIT_POLICY=active /root/hpcg_mpi_build/xhpcg`。
 - 强扩展：`hpcg.dat` 的每 rank 局部网格写 `32 64 64`（npx=2 ⇒ 全局 64×64×64，与单节点基线同工作量）；弱扩展：局部 `64 64 64`（全局 128×64×64，每节点局部工作量与单节点相同）。单节点基线另外在同 session 旧节点运行：20 threads rating 1.60129、40 threads 1.41998。
 - HPCG MPI 结果：强 2×20 = rating 3.1611（1.974×, 98.7%）；强 2×40 = 2.75116（1.937×, 96.9%）；弱 2×20 =3.03194（1.893×,94.7%）；弱 2×40=2.66363（1.876×,93.8%）。全部 VALID。原始 6 份报告在 `results/raw/hpcg_mpi/`，解析脚本 `analysis/build_mpi_summary.py` → `results/summary/mpi_scaling.csv`，图 `fig_mpi_scaling.png`，报告 4.8.5/表 4-10/图 4-10。
-- 观察：20 threads/node 在两节点强/弱扩展均优于 40 threads/node（3.161>2.751、3.032>2.664），SMT 对 HPCG 64³ 的 MG/Smoother 无益；MPI 强/弱扩展效率 93.8–98.7%。仍未做 multi-GPU、>2节点、GPU+MPI 混合。
+- 观察：20 threads/node 在两节点强/弱扩展均优于 40 threads/node（3.161>2.751、3.032>2.664），SMT 对 HPCG 64³ 的 MG/Smoother 无益；MPI 强/弱扩展效率 93.8–98.7%。当时尚未做 multi-GPU（后在 §10 补两块 T4 的数据并行 SpMV 强扩展；x 复制）；仍未做 >2节点、GPU+MPI HPCG 混合。
 
 
 ## 9. 2026-12-28 18:20：run_suite.sh 端到端烟雾验证
 
 - 在旧节点（保留了 session A 的 data/ 与 venv）把 `spmv_opt/` 的最终脚本上传后，执行 `bash spmv_opt/scripts/run_suite.sh cpu 40 1`（1 轮，每矩阵 3warmup+10计时，40 线程），`timeout 300s` 内成功结束。脚本重新 configure/build `/root/spmv/build_spmv`，然后按 `data/synthetic/*.csr` 与 `data/real/*.csr` 对 14 个矩阵生成 `results/cpu_r1/<name>.csv` 与 `.log` 共 28 个文件，退出码 0（RUN_SUITE_OK）。
 - 这验证了 `run_suite.sh` 的 shell 语法、路径、构建、遍历和 CSV/log 写出可以端到端运行；之前只有脚本审阅、没有实跑的这种可复现性缺口已补。日志保存在 `results/raw/validation/run_suite_cpu_40_1_round1.log`。该烟雾测试只做 1 轮，报告主结果仍用 session A 的 3 轮数据；未用它替代主表。 另以 `nvidia-smi -lgc 1590,1590` 后执行 `bash spmv_opt/scripts/run_suite.sh gpu 1`（同样 1 轮、14 矩阵、5 个 CUDA kernel）也 RUN_SUITE_GPU_OK 并生成 28 个文件；日志 `results/raw/validation/run_suite_gpu_40threads_round1.log`。脚本的 CPU 与 GPU 两条分支均实际跑通。
+
+
+## 10. 2026-12-28 18:25–18:48：两节点 × 两块 Tesla T4 数据并行 SpMV 强扩展
+
+- 在旧节点 `/root/spmv` 用 `make_gpu_partitions.py` 把 4 个矩阵按等 nnz 行块切成 `part0/part1`（`hpcg_64cube_27pt`、`syn_n250000_avg64`、`syn_n250000_avg128`、`web-Google`；nnz 差≤0.0012%）；把 `spmv_opt`、`build_gpu` 与 700MB 分区文件从旧节点拷到新节点 `/root/spmv`（两机各一卡T4，同 VPC）。
+- 单 GPU 对照：旧节点 `nvidia-smi -lgc 1590,1590`，`spmv_bench_gpu` 对完整矩阵、每个矩阵单GPU最佳 kernel，`--reps 10 --warmup 3`，结果 `results/multigpu_single/<ds>.csv`（下载到 `results/raw/multigpu/single/`）。
+- 双 GPU：从新节点 `mpirun --allow-run-as-root --hostfile hosts_private.txt -np 2 --bind-to none -x MPI_DS=$ds -x MPI_KER=$ker /bin/bash -c '... spmv_bench_gpu /root/spmv/data/partition/${MPI_DS}.part${OMPI_COMM_WORLD_RANK}.csr --out /tmp/... --reps 10 --warmup 3 --kernels $MPI_KER'`；两 rank 同时算各自等 nnz 行块、同一 x 生成规则（x 完整复制）、y 本地，计时内无通信。新节点同样把SM clock锁1590。
+- 结果（单GPU→双GPU aggregate GFLOP/s，速度和效率）：HPCG 34.150→67.014（1.962×，98.1%）；avg64 33.387→65.911（1.974×，98.7%）；avg128 36.130→71.846（1.989×，99.4%）；web-Google 7.808→15.501（1.985×，99.3%）；两rank local time差≤0.243%，rel_l2≤3.36e-16。原始 CSV 在 `results/raw/multigpu/{single,part0,part1}/`（由两节点 `/tmp/<ds>.part<rank>.gpu.csv` 收集），`manifest_partitions.json`，汇总 `results/summary/multigpu_scaling.csv`，`analysis/build_multigpu_summary.py`、图 `fig_multigpu.png`，报告4.8.6/表4-11/图4-11。
+- 范围限定：x 全向量复制、没有计时内 Allgather/Halo；是行分区数据并行 SpMV kernel 强扩展，不是完整 x 分布式 multi-GPU solver，也没有把多GPU接入HPCG；报告4.8.6/README/`docs/MULTIGPU_SPMV_SCALING.md`均写明。

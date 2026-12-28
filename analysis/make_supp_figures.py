@@ -137,4 +137,21 @@ for ax, scaling, title in [
 plt.suptitle("Two-node OpenMPI 4.1.2 + OpenMP HPCG scaling (strong: global 64³; weak: global 128×64×64)", fontsize=10.5, fontweight="bold", y=1.02)
 plt.tight_layout()
 fig.savefig(FIG / "fig_mpi_scaling.png", bbox_inches="tight"); plt.close(fig)
+
+# 6 — two-T4 row-partitioned SpMV (each node one GPU; replicated x)
+mg = pd.read_csv(SUM / "multigpu_scaling.csv")
+fig, ax = plt.subplots(figsize=(9.8, 4.1))
+x = np.arange(len(mg)); w = 0.36
+ax.bar(x - w / 2, mg.single_gpu_gflops, w, label="1 × T4 (full matrix)", color="#A0AEC0")
+ax.bar(x + w / 2, mg.two_gpu_aggregate_gflops, w, label="2 × T4 (row-partitioned, aggregate)", color="#2B6CB0")
+for j, r in enumerate(mg.itertuples()):
+    ax.text(j + w / 2, r.two_gpu_aggregate_gflops + 1.0,
+            f"{r.speedup:.2f}×\n{r.parallel_efficiency_pct:.1f}%", ha="center", va="bottom", fontsize=8.3, color="#2D3748")
+ax.set_xticks(x); ax.set_xticklabels([d.replace("syn_n250000_", "syn ") for d in mg.dataset], fontsize=8.8)
+ax.set_ylabel("GFLOP/s"); ax.set_ylim(0, 83)
+ax.set_title("Two-node data-parallel SpMV on 2×Tesla T4 (equal-nnz row partition, replicated x)", loc="left", fontsize=10.5, fontweight="bold")
+ax.grid(axis="y", color=C_GRID, alpha=0.7, linewidth=0.6); ax.set_axisbelow(True)
+ax.legend(frameon=False, fontsize=8)
+plt.tight_layout()
+fig.savefig(FIG / "fig_multigpu.png", bbox_inches="tight"); plt.close(fig)
 print("supplementary figures written")

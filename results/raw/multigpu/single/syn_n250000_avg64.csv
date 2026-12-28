@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/synthetic/syn_n250000_avg64.csr",250000,250000,16000000,"gpu_subwarp16",15625,256,10,0.0009584640265,0.0009564160109,0.0009608319998,33.38675122,204.4938595,2.436163251e-16,1.264931052e-15

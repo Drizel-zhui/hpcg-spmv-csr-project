@@ -1,6 +1,6 @@
 # 最终提交核对记录（2026-12-28 更新）
 
-本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（28 页）与答辩 PPT（11 页）；`run_suite.sh` 已做端到端 1 轮实跑验证。
+本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（29 页）与答辩 PPT（11 页）；`run_suite.sh` 已做端到端 1 轮实跑验证。
 
 ## 1. 三仓库 public 与提交物
 
@@ -41,19 +41,20 @@
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,832,860 | `3f099f7eea823d42612493307ee24e666bf77669267d7ae67182dc54af6a0d8f` |
-| `report/项目报告_谢长君_2024141530011.docx` | 1,124,848 | `c07fec74aad5677c5d3b49e16aa2fd077bdd3d351b19ef58df5f1361e4cb958a` |
-| `slides/答辩_谢长君_2024141530011.pdf` | 1,425,695 | `e5969047e7984790cf5bbb9be65faa58a742cbb8601c35e271fe473987cfa836` |
-| `slides/答辩_谢长君_2024141530011.pptx` | 713,278 | `343813d2e6d513d6ba1a4dbacc23f3b438dcd872db4ce4f364697b753477d92f` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,941,639 | `78a6c86f0afbe39486fbb048581d01abb74e8a3a21001a6e6d92264c4c93811e` |
+| `report/项目报告_谢长君_2024141530011.docx` | 1,175,340 | `3ceff3024303969c0ffe5833ab591e04cd3cd3d18468f7cd224ecc5f958042bf` |
+| `slides/答辩_谢长君_2024141530011.pdf` | 1,425,367 | `ab31aa27585e1d5408f6f5a1bd52a4c4ba211040031fd29f12f62322a8d97dae` |
+| `slides/答辩_谢长君_2024141530011.pptx` | 713,296 | `95fb764b7d9bdf4481625710284c7c37212ad0399d1e9b410f9e4a2d62f81694` |
 
-- 报告 PDF **28 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**14 个表格、11 幅图**（含 4.8 新增 6 表 5 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
-- 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 28。
+- 报告 PDF **29 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**15 个表格、12 幅图**（含 4.8 新增 7 表 6 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
+- 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 29。
 - 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
 - 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
 - 2026-12-28 补充原始数据（session B，全部独立于主表）：`results/raw/same_nnz_*_r1..3`、`skew_*_r1..3`、`gpu_20261228_r1..3`、`cusparse_r1..3`、`ncu_metrics.csv`、`ncu_metrics_wide.csv`；summary 新增 `supp_controlled_best.csv`, `supp_controlled_long.csv`, `gpu_20261228_summary.csv`, `cusparse_summary.csv`, `gpu_vs_cusparse.csv`, `ncu_roofline.csv`。
 - 2026-12-28 补充计算核对：固定总 nnz=2M 时 CPU best 8.43→39.40 GFLOP/s、GPU 10.19→34.62；skew σ=0→1.5 时 CPU 9.51→9.04、GPU 34.11→31.64、gpu_subwarp4 26.7→19.2。NCU 实测 DRAM 字节为 compulsory 1.40–5.05×；HPCG 286.2 GB/s=91.3% T4 峰值（NCU）。cuSPARSE default 对照：own best 在 14/14 胜出，几何平均 1.42×（1.02–2.51×）。
 - 2026-12-28 新增 CPU oneMKL 2026.3 外部基线：同一 session B、40 线程，我方 CPU best 12/14 胜、几何平均 1.185×，但 HPCG 64³ 为 19.66 vs 36.23 GFLOP/s（0.54×）、email-Eu-core 0.91×；数据 `results/raw/mkl_r1..3`、`cpu_20261228_r1..3`，汇总 `cpu_vs_mkl.csv`、`mkl_summary.csv`、`cpu_20261228_summary.csv`，图 `fig_mkl.png`。另做临时 oneMKL-in-HPCG ComputeSPMV 集成：VALID、raw SpMV 18.18 vs 16.496 GFLOP/s（约+10%），但 MKL/OpenMP 线程层冲突令 DDOT 约 15×慢、Total 10.211 vs 9.829 s、rating 1.371 vs 1.429；整体更差，不进入核心。详见报告 4.8.4 与 docs/HPCG_integration.md §4。
 - 2026-12-28 补两节点 OpenMPI 4.1.2 HPCG 3.1 MPI+OpenMP 强/弱扩展（每节点1rank、20或40 threads/rank）：强扩展（全局64³） rating 1.601→3.161（20 threads/node，1.974×,98.7%）与1.420→2.751（40 threads/node，1.937×,96.9%）；弱扩展（局部64³/节点→全局128×64×64）1.601→3.032（1.893×,94.7%）与1.420→2.664（1.876×,93.8%）。6份 HPCG报告全部 VALID，原始在 `results/raw/hpcg_mpi/`，汇总 `mpi_scaling.csv`，图 `fig_mpi_scaling.png`，报告4.8.5/表4-10/图4-10。
+- 2026-12-28 补两节点×双 T4 数据并行 SpMV：4 个矩阵等 nnz 行分块（每节点1块T4，x 全向量复制、计时内无 Halo），单GPU→双GPU aggregate GFLOP/s：HPCG 34.15→67.01（1.962×,98.1%）、avg64 33.39→65.91（1.974×,98.7%）、avg128 36.13→71.85（1.989×,99.4%）、web-Google 7.808→15.50（1.985×,99.3%）。原始 `results/raw/multigpu/{single,part0,part1}/` 12份 CSV+manifest；`multigpu_scaling.csv`，`fig_multigpu.png`，报告4.8.6/表4-11/图4-11。限定：x复制、不是完整分布式多GPU求解器、未接入HPCG。
 - 2026-12-28 计量局限：CPU vPMU 未暴露；`perf_event_paranoid` 已从 4 调到 1，`linux-tools-5.15.0-198-generic` 已安装，但 `perf stat -e cycles,instructions,cache-misses` 仍 `<not supported>`（仅 task-clock 可用）；GPU 侧 Nsight Compute 2025.1.1.0 成功采集 DRAM 字节/带宽/利用率（报告 4.8.2）。不要把 GPU 的数字写成 CPU 的计数器结果。
 - 数据来源/许可：`docs/data_sources.md`（SuiteSparse CC-BY-4.0、HPCG BSD-3-Clause、合成矩阵由本项目生成）与 `results/raw/manifests/*.json`（URL/日期/哈希；新 `manifest_skew.json`/`manifest_same_nnz.json`）。
 - 资料仓库自身 LICENSE=CC-BY-4.0（文字/图）；代码遵循核心仓库 HPCG 的 BSD-3-Clause。
@@ -75,7 +76,7 @@
 资料仓库：https://github.com/Drizel-zhui/hpcg-spmv-csr-project
 向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
 ```
-附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，28 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
+附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，29 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
 
 ## 5. 核对命令（可复跑）
 

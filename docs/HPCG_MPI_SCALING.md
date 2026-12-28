@@ -4,7 +4,7 @@
 
 - 节点：旧节点 `8.156.74.104`（私网 `172.25.60.235`）＋新节点 `8.156.37.41`（私网 `172.25.60.236`）；同一 VPC；各 40 vCPU / 152 GiB / 1×Tesla T4。
 - OS：Ubuntu 22.04.5；OpenMPI **4.1.2**（`openmpi-bin libopenmpi-dev`，两机同版本）；HPCG 3.1 上游 commit `114602d458d1034faa52b71e4c15aba9b3a17698`，两机同源码。
-- **这里没有使用 GPU**：实验是 HPCG 的 CPU MPI+OpenMP 强/弱扩展，和前面单机 T4 的 SpMV 微基准是互补的两类证据；`4.8.5` 里明确声明 multi-GPU 仍未做。
+- **这里没有使用 GPU**：实验是 HPCG 的 CPU MPI+OpenMP 强/弱扩展，和前面单机 T4 的 SpMV 微基准是互补的两类证据；报告 4.8.5 明确这里的 HPCG 是纯 CPU。跨两块 T4 的数据并行 SpMV 另见 4.8.6（x 复制、无 Halo 的限定结果）。
 
 ## 1. 互信
 
@@ -77,4 +77,4 @@ timeout 180s mpirun --allow-run-as-root --hostfile ../hosts_private.txt \
 - 加速比 = 2 节点 rating / 相同线程数/节点的单节点 rating；效率 = 加速比 / 2。不是用时间直接除，口径见 `analysis/build_mpi_summary.py`。
 - 20 threads/node 在两节点都优于 40 threads/node（强 3.161 vs 2.751；弱 3.032 vs 2.664），与单机线程伸缩一致：HPCG 64³ 的 MG/Smoother 不从 SMT 受益。
 - 全部原始 HPCG 报告在 `results/raw/hpcg_mpi/`：`hpcg64_1node_20threads.txt`、`hpcg64_1node_40threads.txt`、`hpcg64_strong_2node_2x20.txt`、`hpcg64_strong_2node_2x40.txt`、`hpcg64_2node_2x20threads.txt`、`hpcg64_2node_2x40threads.txt`；解析脚本 `analysis/build_mpi_summary.py` → `results/summary/mpi_scaling.csv`；图 `fig_mpi_scaling.png`。
-- 复现范围：只测了同硬件/同 VPC 两个节点；未做 multi-GPU、GPU+MPI 混合、>2 节点、网络性能调优（OpenMPI 参数保持默认，仅改了 btl/oob 网卡）。 |
+- 复现范围：只测了同硬件/同 VPC 两个节点；未做 GPU 版 HPCG / GPU+MPI HPCG 混合、>2 节点、网络性能调优（OpenMPI 参数保持默认，仅改了 btl/oob 网卡）。跨两块 T4 的数据并行 SpMV 另见 4.8.6。 |

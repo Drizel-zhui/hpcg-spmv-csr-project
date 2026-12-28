@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"/root/spmv/data/partition/hpcg_64cube_27pt.part1.csr",131072,262144,3429500,"gpu_subwarp4",2048,256,10,0.0002046079934,0.0002027519941,0.0002068479955,33.5226395,211.3854854,2.710129343e-16,1.094183663e-14

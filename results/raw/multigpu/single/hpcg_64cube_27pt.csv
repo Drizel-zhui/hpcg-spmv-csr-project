@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/hpcg_64cube_27pt.csr",262144,262144,6859000,"gpu_subwarp4",4096,256,10,0.0004016959965,0.0004003840089,0.0004034560025,34.15020343,215.3427287,2.711825121e-16,1.130875762e-14

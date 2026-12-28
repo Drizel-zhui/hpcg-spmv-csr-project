@@ -42,6 +42,7 @@ NCU = pd.read_csv(SUMMARY / "ncu_roofline.csv")
 CUSP = pd.read_csv(SUMMARY / "gpu_vs_cusparse.csv")
 MKL = pd.read_csv(SUMMARY / "cpu_vs_mkl.csv")
 MPI = pd.read_csv(SUMMARY / "mpi_scaling.csv")
+MG = pd.read_csv(SUMMARY / "multigpu_scaling.csv")
 
 short = {
     "hpcg_64cube_27pt": "HPCG 64³",
@@ -260,10 +261,10 @@ i.bullets([
     "基础版（已完成）：单机 CPU 上从单线程标量 CSR 基线出发，实现并验证 OpenMP 多线程（static / dynamic 调度）、AVX-512 gather 跨列向量化、SELL-C 分块重排以及组合式 AVX-512 + OpenMP。",
     "进阶版（已完成，单机扩展）：在同一台节点上使用 1×NVIDIA Tesla T4 实现 thread-per-row、warp-per-row 与 subwarp G=4/8/16 四类并行映射；GPU SM 时钟锁到 1590 MHz 后做三轮可重复测量。",
     "真实负载扩展：使用 HPCG 64³ 生成并导出的 27-point 稀疏矩阵（262,144 行，6,859,000 nnz）；同时在 7 个 SuiteSparse 真实矩阵上检验泛化。",
-    "不声称/未做：Multi-GPU、>2 节点、HPCG 整体 solver 优化、生产级 cuSPARSE/MKL 自动调优。4.8 已补两节点 MPI 的 HPCG 强/弱扩展（每节点 1 rank × 20/40 threads）；HPCG 临时集成只作为负结果和工程边界分析，见第 4.6 节与资料仓库 docs/HPCG_integration.md。",
+    "不声称/未做：>2 节点、x 也分布式的完整多 GPU 求解器（4.8.6 只做 x 复制的数据并行 SpMV）、GPU 版 HPCG 整体 solver 优化、生产级 cuSPARSE/MKL 自动调优。4.8 已补两节点 MPI 的 HPCG 强/弱扩展（每节点 1 rank × 20/40 threads）与两节点×双 T4 的行分区 SpMV；HPCG 临时集成只作为负结果和工程边界分析，见第 4.6 节与资料仓库 docs/HPCG_integration.md。",
 ])
 i.p("围绕上述范围，我们提出并回答四个问题：RQ1，CPU 上向量化、多线程和格式重排各自贡献多少、是否存在“越优化越慢”的反例；RQ2，GPU 的 warp 组织方式如何随行长/偏斜变化；RQ3，该 SpMV 在 Roofline 上离带宽屋顶还有多少，实测 STREAM 参考线能解释什么、不能解释什么；RQ4，把最快的微基准接回真实 HPCG 会发生什么，应用级的瓶颈在哪里。")
-i.p("主要贡献是：① 在 HPCG 官方仓库的 fork 上新增一个完全不改动参考路径、可单独构建测试的 spmv_opt/ 模块与三轮复现脚本；② 对 6 个受控稀疏度合成矩阵、7 个真实结构/图矩阵和 HPCG 64³ 共 14 个数据集做 9 个 CPU kernel 与 5 个 GPU kernel 的系统基准（588 行正确性验证），并补充 10 个固定 nnz/行长偏斜控制变量矩阵、Nsight Compute DRAM 字节审计与 cuSPARSE 外部基线；③ 用同机 STREAM Triad 建立经验 Roofline，给出不同稀疏度、线程数与 GPU 映射的完整分析；④ 给出 AVX-512 gather、SELL-C、GPU 时钟和 HPCG 集成的可复核负结果，明确不夸大之处。")
+i.p("主要贡献是：① 在 HPCG 官方仓库的 fork 上新增一个完全不改动参考路径、可单独构建测试的 spmv_opt/ 模块与三轮复现脚本；② 对 6 个受控稀疏度合成矩阵、7 个真实结构/图矩阵和 HPCG 64³ 共 14 个数据集做 9 个 CPU kernel 与 5 个 GPU kernel 的系统基准（588 行正确性验证），并补充 10 个固定 nnz/行长偏斜控制变量矩阵、Nsight Compute DRAM 字节审计与 cuSPARSE 外部基线；③ 用同机 STREAM Triad 建立经验 Roofline，给出不同稀疏度、线程数与 GPU 映射的完整分析；④ 给出 AVX-512 gather、SELL-C、GPU 时钟和 HPCG 集成的可复核负结果，明确不夸大之处；⑤ 补做 oneMKL/cuSPARSE 外部基线、两节点 MPI HPCG 强/弱扩展与两节点×双 T4 行分区 SpMV 扩展（4.8.3–4.8.6，且限定各自适用范围）。")
 
 # ---------------------------------------------------------------------------
 # Two: 方法与系统结构
@@ -429,7 +430,7 @@ i.table(["配置", "有效", "Raw SpMV GFLOP/s", "SpMV/s", "总/s", "Rating", "�
 i.p("这个负结果与 Amdahl 分析一致地给出了真实边界：SpMV 只占 HPCG 64³ 总时间的 1.12%，即使把它优化到 0 秒，总时间也只从 10.0773 降到约 9.9641 s，按时间倒数估算 rating 最多约 1.410 GFLOP/s（相对 1.3944 约 +1.1%）；而实际应用的瓶颈是 MG 9.93 s。要把“独立 kernel 的 GFLOP/s 提升”转化为“HPCG 的分数提升”，必须优化 ComputeMG/smoother、减少 Halo/同步、并处理验证期间对矩阵的可变修改；本文把这一点明确写为未完成/下一步，而不是将微基准数据包装成端到端成果。")
 i.heading2("4.7 可重复性、有效性与局限")
 i.p("可重复性：全部 code/CSV/manifest 在核心仓库与资料仓库；三轮独立重复。所选择的“最佳 kernel”在 CPU/GPU 上的跨轮 CV 均不超过 3.2%；图/表由 analysis/build_summary.py 与 make_figures.py 从 raw CSV 自动重算，不做手工拷贝。所有输入可用 SHA-256 校验；HPCG 64³ 可用 docs/HPCG_REAL_MATRIX.md 再生。")
-i.p("局限：① 主实验为单机 40 vCPU + 1×T4；4.8.5 已补两节点 MPI（2×40 vCPU，每节点 1rank ×20/40 线程）的 HPCG 强/弱扩展，但未做 multi-GPU、>2 节点或 GPU+MPI 混合；② CPU 侧该 VM 的 vPMU 未暴露：虽然把 perf_event_paranoid 从 4 调到 1 并安装 linux-tools，perf stat 的 cycles/instructions/cache-misses 仍是 <not supported>，故 CPU 带宽分析依赖 STREAM 与 compulsory 字节模型；GPU 侧已用 Nsight Compute 实测 DRAM 字节（4.8.2）；③ 外部基线已补 GPU 的 cuSPARSE default（4.8.3）和 CPU 的 oneMKL 2026.3 default（4.8.4），但两者都只测了默认算法/hint，未做厂商库全部配置的 tuning，且不能将“我方 best”外推为全面超过厂商库（HPCG CPU 上 oneMKL 反而 36.23 vs 19.66）；④ 真实图矩阵大多 sparse directed graph，并不是数值求解器里的 PDE 矩阵，但有代表性；HPCG 64³ 补足了规则 27-point 的真实案例；⑤ 只测了 preformat SELL-C，且构建时间不计入每次 SpMV（已提前说明）；⑥ HPCG 集成失败路径说明“微基准 ≠ 应用”，生产级集成需要 further work。")
+i.p("局限：① 主实验为单机 40 vCPU + 1×T4；4.8.5 已补两节点 MPI（2×40 vCPU，每节点 1rank ×20/40 线程）的 HPCG 强/弱扩展；4.8.6 又补两节点×双 T4 的等 nnz 行分区数据并行 SpMV（x 全向量复制、计时内无 Halo，1.96–1.99×）；仍未做 x 也分布式的完整 multi-GPU/Halo 求解器、>2 节点或 GPU 版 HPCG 端到端；② CPU 侧该 VM 的 vPMU 未暴露：虽然把 perf_event_paranoid 从 4 调到 1 并安装 linux-tools，perf stat 的 cycles/instructions/cache-misses 仍是 <not supported>，故 CPU 带宽分析依赖 STREAM 与 compulsory 字节模型；GPU 侧已用 Nsight Compute 实测 DRAM 字节（4.8.2）；③ 外部基线已补 GPU 的 cuSPARSE default（4.8.3）和 CPU 的 oneMKL 2026.3 default（4.8.4），但两者都只测了默认算法/hint，未做厂商库全部配置的 tuning，且不能将“我方 best”外推为全面超过厂商库（HPCG CPU 上 oneMKL 反而 36.23 vs 19.66）；④ 真实图矩阵大多 sparse directed graph，并不是数值求解器里的 PDE 矩阵，但有代表性；HPCG 64³ 补足了规则 27-point 的真实案例；⑤ 只测了 preformat SELL-C，且构建时间不计入每次 SpMV（已提前说明）；⑥ HPCG 集成失败路径说明“微基准 ≠ 应用”，生产级集成需要 further work。")
 i.p("反直觉结果的价值：本报告的核心学习不在于得到最大数字，而在于用可复现数据识别出：单线程 AVX-512 gather 在 14/14 个矩阵上更慢、SELL-C 在 14/14 个矩阵上输给最佳多线程、GPU 在 email-Eu-core 上只比 CPU 快 1%，HPCG 集成 VALID 却更慢。如果只挑一个最快 case 报告，会得出相反的工程决策。")
 
 i.heading2("4.8 补充验证：控制变量、Nsight 字节审计与厂商库外部基线")
@@ -521,8 +522,21 @@ i.table(["设置", "节点 × 线程/节点", "全局网格", "HPCG rating", "�
         note="强扩展：hpcg.dat 的本 rank 局部网格 32×64×64，npx=2 ⇒ 全局 64×64×64，与单节点基线同总工作量。弱扩展：局部 64×64×64 ⇒ 全局 128×64×64，每节点局部工作量与单节点相同。加速比=2节点rating / 对应单节点同线程数的 rating；并行效率=加速比/2。全部 VALID；都是 CPU MPI+OpenMP HPCG，未在 MPI 中启用 GPU。")
 i.image("fig_mpi_scaling.png", 15.2)
 i.caption("图 4-10　两台同规格节点（每节点 1 MPI rank + 20/40 OpenMP threads）的 HPCG 3.1 强/弱扩展；柱上数字为加速比与并行效率")
-i.p("结果非常接近线性：强扩展（同一全局 64³）在 20 线程/节点时 rating 1.601→3.161 GFLOP/s、加速 1.974×、并行效率 98.7%；40 线程/节点时 1.420→2.751、1.937×、96.9%。弱扩展（每节点局部 64³、全局 128×64×64）在 20 线程/节点时 1.601→3.032、1.893×、94.7%；40 线程/节点时 1.420→2.664、1.876×、93.8%。所有 6 份 HPCG 报告均为 VALID，评测节点为两块 CPU 内存域各自 40 vCPU、每节点 152 GiB，OpenMPI 通过同 VPC 私网通信。另一个可重复的观察是 20 threads/node 在两节点都优于 40 threads/node（强扩展 3.161 vs 2.751；弱扩展 3.032 vs 2.664）：HPCG 64³ 的 MG/Smoother 也不从 SMT 受益，与 4.4 的线程伸缩一致。该实验把“进阶版仅单机”这一范围缺口补成真正的两节点 MPI scaling，但仍是纯 CPU HPCG；multi-GPU 和 >2 节点仍未做。")
-i.p("补充实验合计新增了 10 个控制变量矩阵（6 个固定 nnz + 4 个行长偏斜）、3 轮 own GPU（14 矩阵 ×5 kernel）、3 轮 cuSPARSE（14 矩阵）、3 轮 oneMKL（14 矩阵）、3 轮 own CPU（14 矩阵）、14 个 NCU profile 与两节点的 6 次 HPCG MPI 强/弱扩展运行。它们没有改变前文主结果，却把五类最容易被质疑的解释补成了可复核的证据：行长效应需要固定工作集才能归因；compulsory 字节只是下界而实测 DRAM 在 HPCG 上已到 91.3% 峰值；自己的 GPU kernel 在 T4 上超过 cuSPARSE 默认基线；自己的 CPU kernel 在 12/14 上超过 oneMKL 默认但在 HPCG 结构化矩阵上明显落后；两节点 MPI HPCG 强/弱扩展并行效率约 94–99%。")
+i.p("结果非常接近线性：强扩展（同一全局 64³）在 20 线程/节点时 rating 1.601→3.161 GFLOP/s、加速 1.974×、并行效率 98.7%；40 线程/节点时 1.420→2.751、1.937×、96.9%。弱扩展（每节点局部 64³、全局 128×64×64）在 20 线程/节点时 1.601→3.032、1.893×、94.7%；40 线程/节点时 1.420→2.664、1.876×、93.8%。所有 6 份 HPCG 报告均为 VALID，评测节点为两块 CPU 内存域各自 40 vCPU、每节点 152 GiB，OpenMPI 通过同 VPC 私网通信。另一个可重复的观察是 20 threads/node 在两节点都优于 40 threads/node（强扩展 3.161 vs 2.751；弱扩展 3.032 vs 2.664）：HPCG 64³ 的 MG/Smoother 也不从 SMT 受益，与 4.4 的线程伸缩一致。该实验把“进阶版仅单机”这一范围缺口补成真正的两节点 MPI scaling，但仍是纯 CPU HPCG；随后 4.8.6 再补跨两节点 T4 的数据并行 SpMV，>2 节点仍未做。")
+i.heading2("4.8.6 两块 T4 的数据并行 SpMV：行分区强扩展")
+i.p("最后利用两台节点的各一块 Tesla T4 做了跨节点 GPU 的 SpMV 强扩展（仍是同一对 2 节点；不是多 GPU 卡插在同一机）。做法：在旧节点把 4 个代表性矩阵按行切成 nnz 近似各半的两块（等 nnz 行分块，分界点由 analysis/make_gpu_partitions.py 扫描 CSR row_ptr 找到；见 results/raw/multigpu/manifest_partitions.json），在两台节点保留同一套 spmv_opt 与 CUDA benchmark；单 GPU 的对照在同一 session 的旧节点 T4（SM clock 1590 MHz）上对完整矩阵重测，双 GPU 则从新节点用 OpenMPI -np 2 --bind-to none 在两节点同时启动 spmv_bench_gpu，每个 rank 只对本地行块执行同一 kernel、读同一全长度 x（ncols 不变，x 在各 rank 完整复制），只计时本地 SpMV；3 warmup+10 reps、取中位数，两个分块的耗时用最大值得到并行时间，aggregate GFLOP/s 为两 GPU 之和。kernel 沿用单 GPU 最佳：HPCG 64³ subwarp4、avg64 subwarp16、avg128 warp32、web-Google subwarp8。")
+mg_rows = []
+for r in MG.itertuples():
+    mg_rows.append([short.get(r.dataset, r.dataset), r.kernel, f"{r.single_gpu_gflops:.2f}",
+                    f"{r.two_gpu_aggregate_gflops:.2f}", f"{r.speedup:.3f}×", f"{r.parallel_efficiency_pct:.1f}%"])
+i.table(["数据集", "kernel", "1×T4 GFLOP/s", "2×T4 合计", "加速比", "并行效率"], mg_rows,
+        widths_cm=[2.75, 2.55, 1.75, 1.65, 1.25, 1.35], font_size=6.9,
+        caption="表 4-11　两块 Tesla T4（两节点各一块）上的等 nnz 行分块 SpMV：单 GPU 完整矩阵 vs 双 GPU 数据并行（x 全向量复制，计时内不含通信）",
+        note="每个 GPU 只处理本地行块；part0/part1 的 nnz 最多差 0.0012%，本地 median 的差异≤0.243%。单 GPU baseline 与双 GPU 运行同 session、两卡都锁 SM 1590 MHz；相同 kernel/CSR/x（x 的生成规则相同，ncols 保持原值）。")
+i.image("fig_multigpu.png", 15.0)
+i.caption("图 4-11　两块 T4 数据并行 SpMV：1×T4 vs 2×T4 aggregate GFLOP/s；柱上为加速比与并行效率（x 复制；不计跨 GPU Halo）")
+i.p("四个矩阵都接近理想的 2×：HPCG 64³ 34.15→67.01 GFLOP/s（1.962×, 98.1%）、syn avg64 33.39→65.91（1.974×, 98.7%）、syn avg128 36.13→71.85（1.989×, 99.4%）、web-Google 7.81→15.50（1.985×, 99.3%）。两块 T4 各自有独立 16 GB HBM 与带宽，行分区后每个 GPU 的 compulsory 字节和计算量约减半，因此 aggregate 吞吐近线性；分块 nnz 误差不超过 0.0012%、耗时差异≤0.243%，排除了严重负载不均。限定：x 全向量在每个 rank 复制、y 各自保留本地行；计时循环内没有 x 的 Allgather/Halo 交换，这测到的是“行分区的数据并行 SpMV kernel 强扩展”，不是 x 也分布式的完整多 GPU 求解器，也没有做把多 GPU 接入 HPCG 的端到端结果。即便有该限制，它填补了此前“完全没有跨 GPU 实验”的空白，并证明我们的 subwarp/warp SpMV 在双 T4 数据并行下可达 1.96–1.99×、98–99% 的并行效率。")
+i.p("补充实验合计新增了 10 个控制变量矩阵（6 个固定 nnz + 4 个行长偏斜）、3 轮 own GPU（14 矩阵 ×5 kernel）、3 轮 cuSPARSE（14 矩阵）、3 轮 oneMKL（14 矩阵）、3 轮 own CPU（14 矩阵）、14 个 NCU profile、两节点的 6 次 HPCG MPI 强/弱扩展运行与 4 个矩阵的两节点×双 T4 数据并行 SpMV。它们没有改变前文主结果，却把六类最容易被质疑的解释补成了可复核的证据：行长效应需要固定工作集才能归因；compulsory 字节只是下界而实测 DRAM 在 HPCG 上已到 91.3% 峰值；自己的 GPU kernel 在 T4 上超过 cuSPARSE 默认基线；自己的 CPU kernel 在 12/14 上超过 oneMKL 默认但在 HPCG 结构化矩阵上明显落后；两节点 MPI HPCG 强/弱扩展并行效率约 94–99%；两节点两块 T4 的行分区数据并行 SpMV 达 1.96–1.99×（x 复制、无 Halo）。")
 
 # ---------------------------------------------------------------------------
 # Five: 结论
@@ -532,10 +546,10 @@ i = Ins(s5._p)
 i.heading2("5.1 结论")
 i.p("按第 8 讲题目（五）的要求，本项目完成了从真实 HPCG 需求 → fork 上游 → 统一 CSR 数据/测试 → CPU 优化（标量、OpenMP、AVX-512、SELL-C）→ GPU 优化（thread-per-row、warp、subwarp）→ STREAM/Roofline → 三轮可复现实验 → 报告/PPT/GitHub 提交的闭环；同时完成了单机 1×T4 的进阶扩展。核心衡量结果：CPU 最佳相对单线程标量基线在 14 个工作负载上几何平均 15.46×、最高 23.94×；GPU 最佳相对 thread-per-row 几何平均 2.33×、最高 4.64×；HPCG 64³ 上 CPU 22.26 GFLOP/s、GPU 34.13 GFLOP/s（约 215 GB/s，达同机 STREAM Triad 经验屋顶的 95.6%）。全部 588 个计时结果与 CPU 标量参考的 rel-L2 ≤5.94e-16；三轮中最佳 kernel 的跨轮 CV≤3.2%。")
 i.p("更细的结论是：① CPU 的主要收益来自行级 OpenMP（20 核/40 线程）；单线程 AVX-512 gather 在全部 14 个矩阵上慢于 scalar（约 0.52–0.87×），AVX-512+OMP 只在 3/14 个矩阵上成为最佳，说明向量化必须匹配行长/访存模式；② SELL-C 的排序重排没有在这 14 个矩阵上超过最佳多线程（0/14），它的收益只在相对单线程；③ GPU 的最优 G 随平均行长/偏斜变化（subwarp4 6/14、8 4/14、16 3/14、warp32 1/14），不存在万能参数；④ 在受控合成扫描上 SpMV 的 AI 约 0.125–0.165，远在 Roofline 的带宽受限区，观察到的 GPU 34.13 在 HPCG 64³ 上接近经验带宽（95.6%），但小规模/偏斜图（email-Eu-core、web-Google）的带宽利用率只有 18–26%，说明 Roofline 只是上界，负载均衡/占用率同样重要；⑤ HPCG 64³ 的 SpMV 只占 1.12% 时间，MG 占 98.55%，独立 kernel 的 1.20×/1.84× 不能冒充端到端加速。")
-i.p("补充实验（4.8）进一步收紧了结论：固定总 nnz=2M 时，CPU 最佳从 avg4 的 8.43 升到 avg128 的 39.40 GFLOP/s（4.67×），GPU 从 10.19 升到 34.62（3.40×），所以 n 固定的原扫描中“随 avg 下降”主要是工作集/缓存与行数变化，而非行长本身越短越好；在 n=250k、nnz=16M、mean=64 下把行长的对数正态 σ 从 0 增到 1.5（max row 64→10,266），最佳 CPU/GPU 只降 5–7%，但固定 subwarp4 降约 28%，说明选组要按 profile。Nsight Compute 的实测 DRAM 字节是 compulsory 的 1.40–5.05×，HPCG 64³ 上实际 DRAM 吞吐 286.2 GB/s = 91.3% T4 峰值（比 STREAM 经验线更接近物理峰值）；web-Google 则是 5.05× compulsory、真实 AI≈0.0266 flop/B，带宽利用 83.5% 但 GFLOP/s 只有 7.08，解释了低吞吐的成因。最后，同 session 的 cuSPARSE default CSR SpMV 对照中，我方最佳 GPU kernel 在 14/14 个矩阵胜出，几何平均 1.42×（1.02–2.51×，HPCG 1.30×），说明它不只是超过自写标量基线；但 CPU 侧 oneMKL 2026.3 default 对照给出另一面：我方在 12/14 胜、几何平均 1.185×，HPCG 64³ 却只有 19.66 vs 36.23 GFLOP/s（0.54×），说明规则结构化矩阵上 vendor inspector 仍明显更强；两节点 MPI HPCG 强扩展加速1.97×/1.94×（效率98.7%/96.9%），弱扩展1.89×/1.88×（94.7%/93.8%，20/40 threads per node）。")
+i.p("补充实验（4.8）进一步收紧了结论：固定总 nnz=2M 时，CPU 最佳从 avg4 的 8.43 升到 avg128 的 39.40 GFLOP/s（4.67×），GPU 从 10.19 升到 34.62（3.40×），所以 n 固定的原扫描中“随 avg 下降”主要是工作集/缓存与行数变化，而非行长本身越短越好；在 n=250k、nnz=16M、mean=64 下把行长的对数正态 σ 从 0 增到 1.5（max row 64→10,266），最佳 CPU/GPU 只降 5–7%，但固定 subwarp4 降约 28%，说明选组要按 profile。Nsight Compute 的实测 DRAM 字节是 compulsory 的 1.40–5.05×，HPCG 64³ 上实际 DRAM 吞吐 286.2 GB/s = 91.3% T4 峰值（比 STREAM 经验线更接近物理峰值）；web-Google 则是 5.05× compulsory、真实 AI≈0.0266 flop/B，带宽利用 83.5% 但 GFLOP/s 只有 7.08，解释了低吞吐的成因。最后，同 session 的 cuSPARSE default CSR SpMV 对照中，我方最佳 GPU kernel 在 14/14 个矩阵胜出，几何平均 1.42×（1.02–2.51×，HPCG 1.30×），说明它不只是超过自写标量基线；但 CPU 侧 oneMKL 2026.3 default 对照给出另一面：我方在 12/14 胜、几何平均 1.185×，HPCG 64³ 却只有 19.66 vs 36.23 GFLOP/s（0.54×），说明规则结构化矩阵上 vendor inspector 仍明显更强；两节点 MPI HPCG 强扩展加速1.97×/1.94×（效率98.7%/96.9%），弱扩展1.89×/1.88×（94.7%/93.8%，20/40 threads per node）；两节点×双 T4 的等 nnz 行分区 SpMV 在四个矩阵上 1.962–1.989×（98.1–99.4% 效率，x 复制、无 Halo）。")
 i.heading2("5.2 不足与下一步")
 i.bullets([
-    "范围：主实验单机 T4，4.8.5 已补两节点 MPI 的 HPCG 强/弱扩展；multi-GPU、>2 节点、GPU+MPI 混合未做。下一步可把 GPU 与 MPI 结合并扩展到更多节点。",
+    "范围：主实验单机 T4；4.8.5 已补两节点 MPI 的 HPCG 强/弱扩展，4.8.6 已补两节点×双 T4 的行分区数据并行 SpMV（x 复制、无 Halo）。仍未做 x 分布式多 GPU 求解器、>2 节点、GPU 版 HPCG 端到端。",
     "测量：GPU 侧已用 Nsight Compute 补齐 DRAM 字节/带宽利用率（4.8.2）；CPU 侧该 VM 的 vPMU 不可用（perf stat 仅能取 task-clock，cycles/instructions/cache-misses 均为 <not supported>），下一步在裸机 perf/AMD uProf 或 cache simulator 上补 CPU 的 cache-miss/CPI。",
     "基线：GPU 的 cuSPARSE default（4.8.3，14/14 胜、几何平均 1.42×）与 CPU 的 oneMKL 2026.3 default（4.8.4，12/14 胜、几何平均 1.185×）已补；但 HPCG 64³ 的 CPU oneMKL 为 36.23 vs 我方 19.66 GFLOP/s，且直接接入 HPCG 的临时试验因 MKL/OpenMP 线程层冲突使 DDOT 慢约 15×（4.8.4）而整体变差。下一步应先解决线程层隔离/统一，再针对规则结构优化 MKL inspector，并对两个库的 algorithm/hint 调优后下结论。",
     "算法：未做 CSR5/merge-path/row-splitting/降精度等；下一步在大规模偏斜图上做 merge-based 负载均衡，并测量预处理摊销。",
@@ -609,6 +623,7 @@ i.p("核心仓库：https://github.com/Drizel-zhui/hpcg （分支 feature/csr-sp
 i.p("本报告涉及的文件：results/summary/headline.csv（主结果）、cpu_summary.csv、gpu_summary.csv、cpu_gflops_wide.csv、gpu_gflops_wide.csv、thread_scaling.csv、roofline.csv、hpcg_summary.csv、stream_summary.csv；results/raw/（原始 CSV/log、三轮 dirs、threads_*、env、manifests、hpcg_reports）；results/figures/（fig_system, fig_ladders, fig_sparsity, fig_threads, fig_roofline, fig_hpcg_breakdown）；docs/data_sources.md、experiment_log.md、HPCG_REAL_MATRIX.md、HPCG_integration.md、design_decisions.md；analysis/build_summary.py、make_figures.py、build_report.py。")
 i.p("4.8 补充材料：results/summary/supp_controlled_best.csv、supp_controlled_long.csv、gpu_20261228_summary.csv、cusparse_summary.csv、gpu_vs_cusparse.csv、ncu_roofline.csv；results/raw/{same_nnz,skew}_{cpu,gpu}_r1..r3、gpu_20261228_r1..r3、cusparse_r1..r3、ncu_metrics.csv、ncu_metrics_wide.csv、manifests/manifest_skew.json、manifests/manifest_same_nnz.json；results/figures/fig_controlled.png、fig_ncu.png、fig_cusparse.png；analysis/build_supplement.py、make_supp_figures.py、ncu_all.py；scripts/prepare_skew.py、cuda/bench_cusparse.cu。")
 i.p("4.8.5 多节点：results/raw/hpcg_mpi/（6 份 HPCG 报告：1 节点20/40线程、两节点强扩展2×20/2×40、弱扩展2×20/2×40）；results/summary/mpi_scaling.csv；results/figures/fig_mpi_scaling.png；analysis/build_mpi_summary.py。硬件仍是同规格的旧节点+新节点，运行 openmpi 4.1.2；报告声明每节点 1rank、未启用 GPU MPI。")
+i.p("4.8.6 两块 T4 数据并行：results/raw/multigpu/{single,part0,part1}/ 的 12 份原始 CSV 与 manifest_partitions.json；results/summary/multigpu_scaling.csv；results/figures/fig_multigpu.png；analysis/build_multigpu_summary.py、make_gpu_partitions.py。每块 T4 处理等 nnz 行块，x 全向量复制、无计时内 Halo；每卡锁 SM 1590 MHz。")
 i.p("复现最短路径（详见 README）：克隆核心仓库 → cmake -S spmv_opt -B build_spmv → cmake --build → test_spmv → 数据脚本 → run_suite.sh cpu/gpu 3 轮 → build_summary.py / make_figures.py → 本报告 build_report.py。原始数据的时间、环境、hash、许可均可在资料仓库逐项核对。", size=9.5)
 
 # ---------------------------------------------------------------------------

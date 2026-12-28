@@ -256,7 +256,7 @@ txbox(s, 0.55, 5.25, 12.2, 1.55,
       size=11.7, color=GRAY, spacing=1.18)
 
 # 10 — conclusions
-s = base_slide("结论：可复现的加速，也有同样可复现的反例", "所有数字可由 results/raw → analysis/build_summary.py / build_supplement.py / build_mpi_summary.py 重算", 10)
+s = base_slide("结论：可复现的加速，也有同样可复现的反例", "所有数字可由 results/raw → analysis/build_summary.py / build_supplement.py / build_mpi_summary.py / build_multigpu_summary.py 重算", 10)
 cards = [
     ("① 正确性 / 重复性", "588 行计时结果均对照 CPU 标量；rel-L2 ≤ 5.94e-16；最佳 kernel 的 3 轮 CV ≤ 3.2%。", BLUE),
     ("② CPU", "OpenMP 行级并行是主收益：几何平均 15.46×、最高 23.94×；单线程 AVX-512 gather 在 14/14 矩阵慢于 scalar；SELL-C 0/14 超过最佳多线程。", TEAL),
@@ -268,7 +268,7 @@ for j, (title, body, color) in enumerate(cards):
     y = 1.48 + (j // 2) * 2.4
     card(s, x, y, 6.10, 2.1, title, body, accent=color, body_size=13.2)
 txbox(s, 0.45, 6.4, 12.4, 0.5,
-      "已补两节点 MPI：强扩展 1.97×、弱扩展 1.89×；下一步：Multi-GPU、CPU 裸机 PMU、oneMKL 线程隔离、merge-path、MG 优化。",
+      "已补两节点：MPI HPCG 强1.97×/弱1.89×；双T4 SpMV 1.96–1.99×；下一步：分布式多GPU、CPU PMU、oneMKL线程隔离、merge-path、MG。",
       size=12, color=BLUE, bold=True)
 
 # 11 — deliverables
@@ -285,7 +285,7 @@ for j, (k, v, col) in enumerate(links):
     txbox(s, 0.62, y + 0.05, 2.0, 0.36, k, size=12.5, color=WHITE, bold=True)
     txbox(s, 2.8, y + 0.035, 9.9, 0.42, v, size=15.5, color=GRAY)
 txbox(s, 0.65, 4.55, 12.0, 2.3,
-      "**报告**　report/项目报告_谢长君_2024141530011.pdf（28 页，固定六章，Word 可编辑源同目录）\n"
+      "**报告**　report/项目报告_谢长君_2024141530011.pdf（29 页，固定六章，Word 可编辑源同目录）\n"
       "**PPT**　slides/答辩_谢长君_2024141530011.pptx（本文件）\n"
       "**原始数据**　results/raw/（CPU/GPU 三轮 CSV、线程伸缩、STREAM、环境、HPCG 报告）\n"
       "**汇总与图**　results/summary/、results/figures/；analysis/build_summary.py、make_figures.py、build_report.py\n"

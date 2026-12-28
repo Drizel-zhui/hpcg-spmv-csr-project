@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,blocks,block_threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"/root/spmv/data/partition/web-Google.part1.csr",459516,916428,2552518,"gpu_subwarp8",14360,256,10,0.0006594560146,0.000658016026,0.0006630079746,7.741283553,57.59668448,1.846167666e-16,1.55266988e-15

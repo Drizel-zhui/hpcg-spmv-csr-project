@@ -1,0 +1,74 @@
+[
+  {
+    "dataset": "hpcg_64cube_27pt",
+    "rank": 0,
+    "nrows": 131072,
+    "ncols": 262144,
+    "nnz": 3429500,
+    "split_row": 131072,
+    "file": "/root/spmv/data/partition/hpcg_64cube_27pt.part0.csr"
+  },
+  {
+    "dataset": "hpcg_64cube_27pt",
+    "rank": 1,
+    "nrows": 131072,
+    "ncols": 262144,
+    "nnz": 3429500,
+    "split_row": 131072,
+    "file": "/root/spmv/data/partition/hpcg_64cube_27pt.part1.csr"
+  },
+  {
+    "dataset": "syn_n250000_avg64",
+    "rank": 0,
+    "nrows": 125001,
+    "ncols": 250000,
+    "nnz": 8000050,
+    "split_row": 125001,
+    "file": "/root/spmv/data/partition/syn_n250000_avg64.part0.csr"
+  },
+  {
+    "dataset": "syn_n250000_avg64",
+    "rank": 1,
+    "nrows": 124999,
+    "ncols": 250000,
+    "nnz": 7999950,
+    "split_row": 125001,
+    "file": "/root/spmv/data/partition/syn_n250000_avg64.part1.csr"
+  },
+  {
+    "dataset": "syn_n250000_avg128",
+    "rank": 0,
+    "nrows": 125046,
+    "ncols": 250000,
+    "nnz": 16000059,
+    "split_row": 125046,
+    "file": "/root/spmv/data/partition/syn_n250000_avg128.part0.csr"
+  },
+  {
+    "dataset": "syn_n250000_avg128",
+    "rank": 1,
+    "nrows": 124954,
+    "ncols": 250000,
+    "nnz": 15999941,
+    "split_row": 125046,
+    "file": "/root/spmv/data/partition/syn_n250000_avg128.part1.csr"
+  },
+  {
+    "dataset": "web-Google",
+    "rank": 0,
+    "nrows": 456912,
+    "ncols": 916428,
+    "nnz": 2552521,
+    "split_row": 456912,
+    "file": "/root/spmv/data/partition/web-Google.part0.csr"
+  },
+  {
+    "dataset": "web-Google",
+    "rank": 1,
+    "nrows": 459516,
+    "ncols": 916428,
+    "nnz": 2552518,
+    "split_row": 456912,
+    "file": "/root/spmv/data/partition/web-Google.part1.csr"
+  }
+]
