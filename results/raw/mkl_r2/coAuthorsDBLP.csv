@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/coAuthorsDBLP.csr",299067,299067,1955352,mkl_sparse_d_mv,40,10,0.000523297,0.000504292,0.00053315,7.473201643,53.98330967,2.13388976e-16,8.897321625e-16

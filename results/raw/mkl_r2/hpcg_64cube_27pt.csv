@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/hpcg_64cube_27pt.csr",262144,262144,6859000,mkl_sparse_d_mv,40,10,0.00037864,0.000353705,0.000409167,36.22966406,228.4552926,0,0

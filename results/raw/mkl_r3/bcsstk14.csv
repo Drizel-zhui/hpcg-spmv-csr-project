@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/bcsstk14.csr",1806,1806,63454,mkl_sparse_d_mv,40,10,1.1873e-05,1.0821e-05,1.1998e-05,10.68878969,66.56716921,2.079802939e-16,5.540366481e-12

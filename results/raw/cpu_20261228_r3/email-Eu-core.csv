@@ -1,0 +1,10 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_scalar",1,10,3.1981e-05,3.1766e-05,4.6002e-05,1.599136988,10.09787061,0,0
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_scalar_omp_static",40,10,8.225e-06,7.797e-06,8.814e-06,6.21787234,39.26322188,0,0
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_scalar_omp_dynamic",40,10,1.1575e-05,1.1304e-05,1.2748e-05,4.418315335,27.89978402,0,0
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_avx512",1,10,4.4764e-05,4.451e-05,5.6871e-05,1.142480565,7.214279332,2.36016671e-16,6.191229453e-16
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_avx512_omp_static",40,10,8.688e-06,8.328e-06,1.6317e-05,5.886510129,37.17081031,2.36016671e-16,6.191229453e-16
+"data/real/email-Eu-core.csr",1005,1005,25571,"csr_avx512_omp_dynamic",40,10,1.3225e-05,1.2452e-05,3.792e-05,3.867069943,24.41890359,2.36016671e-16,6.191229453e-16
+"data/real/email-Eu-core.csr",1005,1005,25571,"sell_c8_omp",40,10,1.6586e-05,1.6107e-05,1.8057e-05,3.083443868,19.47063789,0,0
+"data/real/email-Eu-core.csr",1005,1005,25571,"sell_c16_omp",40,10,1.793e-05,1.7286e-05,1.8613e-05,2.852314557,18.01115449,0,0
+"data/real/email-Eu-core.csr",1005,1005,25571,"sell_c32_omp",40,10,2.2962e-05,2.2369e-05,2.4132e-05,2.227245014,14.06410591,0,0

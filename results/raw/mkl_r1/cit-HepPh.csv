@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/cit-HepPh.csr",34546,34546,421578,mkl_sparse_d_mv,40,10,7.5785e-05,7.5161e-05,8.5208e-05,11.12563172,74.04737085,2.51011345e-16,1.049976501e-15

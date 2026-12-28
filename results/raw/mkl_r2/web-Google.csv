@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/web-Google.csr",916428,916428,5105039,mkl_sparse_d_mv,40,10,0.002275715,0.002237763,0.002294276,4.486536319,33.36240434,1.739888445e-16,1.55266988e-15

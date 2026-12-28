@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/real/email-Eu-core.csr",1005,1005,25571,mkl_sparse_d_mv,40,10,6.996e-06,6.594e-06,1.384e-05,7.310177244,46.16066324,2.514040339e-16,6.191229453e-16

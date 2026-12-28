@@ -246,12 +246,13 @@ txbox(s, 8.0, 3.05, 4.95, 3.55,
       "SpMV → 0 s 也只能约 +1.1% rating。",
       size=11.5, color=GRAY, spacing=1.05)
 # 9 — supplementary validation
-s = base_slide("补充验证：控制变量、Nsight 字节审计与 cuSPARSE", "2026-12-28 session B；对应报告 4.8，不替换前文主表", 9)
+s = base_slide("补充验证：控制变量、硬件计数器与厂商库", "2026-12-28 session B；对应报告 4.8，不替换前文主表", 9)
 image(s, "fig_controlled.png", 1.27, 1.35, w=10.8)
 txbox(s, 0.55, 5.25, 12.2, 1.55,
       "固定总 nnz=2M：CPU 8.43→39.40、GPU 10.19→34.62 GFLOP/s；σ 0→1.5 时最佳 CPU/GPU 只降 5–7%，固定 G=4 降 28%\n"
       "Nsight Compute：实测 DRAM 字节为 compulsory 的 1.40–5.05×；HPCG 64³ 实际 286.2 GB/s = 91.3% T4 峰值；web-Google 真实 AI≈0.0266\n"
-      "cuSPARSE default：我方最佳 GPU kernel 14/14 胜，几何平均 1.42×（1.02–2.51×；HPCG 1.30×）",
+      "GPU cuSPARSE default：我方最佳 14/14 胜，几何平均 1.42×（HPCG 1.30×）\n"
+      "CPU oneMKL 默认：我方 12/14 胜、几何平均 1.185×，但 HPCG 64³ 19.66 vs 36.23（0.54×）",
       size=11.7, color=GRAY, spacing=1.18)
 
 # 10 — conclusions
@@ -267,7 +268,7 @@ for j, (title, body, color) in enumerate(cards):
     y = 1.48 + (j // 2) * 2.4
     card(s, x, y, 6.10, 2.1, title, body, accent=color, body_size=13.2)
 txbox(s, 0.45, 6.4, 12.4, 0.5,
-      "下一步：多节点 MPI / Multi-GPU、CPU 裸机 perf/PMU、Intel MKL/oneMKL CPU 基线、merge-path 负载均衡、把 MG 一起优化。",
+      "下一步：多节点 MPI / Multi-GPU、CPU 裸机 perf/PMU、oneMKL inspector/调优、merge-path 负载均衡、把 MG 一起优化。",
       size=12, color=BLUE, bold=True)
 
 # 11 — deliverables

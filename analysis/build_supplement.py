@@ -90,6 +90,21 @@ for ds in sorted(own.dataset.unique()):
 cmp = pd.DataFrame(rows)
 cmp.to_csv(OUT / "gpu_vs_cusparse.csv", index=False)
 
+# Current-session own CPU best and Intel oneMKL external baseline.
+owncpu = agg(load("cpu_20261228"))
+mkl = agg(load("mkl"))
+owncpu.to_csv(OUT / "cpu_20261228_summary.csv", index=False)
+mkl.to_csv(OUT / "mkl_summary.csv", index=False)
+rows = []
+for ds in sorted(owncpu.dataset.unique()):
+    q = owncpu[owncpu.dataset == ds]; r = q.loc[q.gflops.idxmax()]
+    m = mkl[(mkl.dataset == ds) & (mkl.kernel == "mkl_sparse_d_mv")].iloc[0]
+    rows.append({"dataset": ds, "own_best_kernel": r.kernel, "own_gflops": r.gflops,
+                 "mkl_gflops": m.gflops, "own_over_mkl": r.gflops / m.gflops,
+                 "own_cv": r.cv, "mkl_cv": m.cv})
+cpucmp = pd.DataFrame(rows)
+cpucmp.to_csv(OUT / "cpu_vs_mkl.csv", index=False)
+
 # Nsight Compute DRAM counter audit.
 ncu = pd.read_csv(RAW / "ncu_metrics_wide.csv")
 dm = pd.read_csv(OUT / "dataset_manifest.csv")[["dataset", "nnz", "nrows", "family", "mean_nnz_per_row"]]
@@ -110,6 +125,10 @@ print(best.round(2).to_string(index=False))
 print("\nGPU vs cuSPARSE")
 print(cmp.sort_values("own_over_cusparse").round(2).to_string(index=False))
 print("geomean own/cusparse", np.exp(np.log(cmp.own_over_cusparse).mean()).round(2))
+print("\nCPU vs oneMKL")
+print(cpucmp.sort_values("own_over_mkl").round(2).to_string(index=False))
+print("geomean own/MKL", np.exp(np.log(cpucmp.own_over_mkl).mean()).round(3),
+      "own wins", int((cpucmp.own_over_mkl > 1).sum()), "of", len(cpucmp))
 print("\nNCU dram")
 cols = ["dataset", "dram_bytes", "compulsory_bytes", "bytes_ratio", "ai_actual", "ncu_gflops", "ncu_gbps",
         "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"]

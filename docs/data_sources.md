@@ -48,6 +48,7 @@
 
 - HPCG 3.1：<https://github.com/hpcg-benchmark/hpcg>，BSD-3-Clause。
 - NVIDIA CUDA Toolkit 12.8.93，driver 580.196.07；T4 规格来自 `nvidia-smi` 与 NVIDIA 公开 datasheet（16GB/320 GB/s/250 GFLOPS FP64）。实际 STREAM 实测为 225.21 GB/s，报告使用实测值。
+- Intel oneAPI Math Kernel Library 2026.3（PyPI 包 `mkl/mkl-include/mkl-devel`，Build 20261215），仅用于 session B 的 CPU 外部基线 `mkl_sparse_d_mv`（`bench/bench_mkl.cpp`）；不是核心 HPCG 依赖。
 - 课程要求：`第8讲-最终版.pdf`（p.61–70）与《项目报告模板》（从课程模板 zip 解压）。引用位置见 `docs/project_requirements.md`。
 - 本仓库新增文字与图：CC-BY-4.0（除适用 BSD-3-Clause 的代码外）；引用他人图表/数据时保留上述出处。
 

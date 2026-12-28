@@ -72,6 +72,12 @@
 | 16:57–16:58 | 新增 `scripts/prepare_skew.py`：固定 n=250k、nnz=16M、mean64，lognormal σ=0/0.5/1.0/1.5 行长度；exact rng.choice 无重复 | 4 矩阵，max=64/469/3394/10266，p99=64/182/397/678；manifest_skew.json |
 | 16:58–16:59 | 生成固定总 nnz=2M 的 6 个 (n,avg) 控制矩阵（n=500k…15.6k；`prepare_synthetic.py` 输出 manifest 合并修复） | 6 矩阵均 2,000,000 nnz；manifest_same_nnz.json |
 | 16:59–17:02 | 对 10 个新矩阵跑 CPU/GPU 全部 kernel，3 轮×10 次计时 | `results/{same_nnz,skew}_{cpu,gpu}_r1..3`；CPU best 8.43→39.40（固定 nnz），skew CPU 9.51→9.04、GPU34.11→31.64、subwarp4 26.7→19.2 |
-| 17:02–17:05 | 打包/下载 `supp_artifacts.tar.gz`；本地 `analysis/build_supplement.py`、`make_supp_figures.py` 生成 summary; `make_figures.py` 修正 compulsory 常数笔误后重生成旧图；报告 builder 增 4.8 节（24 页，3 新图/4 新表） | `results/summary/ncu_roofline.csv`、`gpu_vs_cusparse.csv`、`supp_controlled*.csv`；`fig_controlled/fig_ncu/fig_cusparse`；报告 `项目报告_...pdf` 24 页 |
+| 17:02–17:05 | 打包/下载 `supp_artifacts.tar.gz`；本地 `analysis/build_supplement.py`、`make_supp_figures.py` 生成 summary; `make_figures.py` 修正 compulsory 常数笔误后重生成旧图；报告 builder 增 4.8 节（初版 24 页，3 新图/4 新表；后在 §7 再补 oneMKL 至 26 页） | `results/summary/ncu_roofline.csv`、`gpu_vs_cusparse.csv`、`supp_controlled*.csv`；`fig_controlled/fig_ncu/fig_cusparse`；报告 `项目报告_...pdf` 24 页 |
 
 **口径**：session B 的 `gpu_20261228_r*` / `cusparse_r*` / `same_nnz_*` / `skew_*` 都保存在 `results/raw`；session A 的 `gpu_r1..3` 主结果保持不变。NCU 的 replay 时长只用于计数字节与 `% peak`，不替换 benchmark 的 median FLOPS。
+
+## 7. 2026-12-28 17:10–17:15：CPU oneMKL 外部基线（session B 续）
+
+- 在 `/root/spmv/venv` 安装 PyPI 的 `mkl/mkl-include/mkl-devel`（oneMKL 2026.3 Build 20261215）；新增 `bench/bench_mkl.cpp`，用 `g++ -O3 -march=native -fopenmp` 编译，调用 `mkl_sparse_d_create_csr` → `mkl_sparse_set_mv_hint(...,1000)` → `mkl_sparse_optimize` → 计时 `mkl_sparse_d_mv`；row_ptr 转成 MKL_INT(int32)，col_idx 原样 int32；`mkl_set_num_threads(40)` 且环境 `OMP_NUM_THREADS=40 MKL_NUM_THREADS=40`。
+- 同一 session B 下重跑我方 CPU suite（`cpu_20261228_r1..3`，14 矩阵×9 kernel×3 轮），再跑 oneMKL（`mkl_r1..3`，14 矩阵×3 轮，每轮 3warmup+10计时）；汇总 `analysis/build_supplement.py` 新增 `cpu_vs_mkl.csv`、`mkl_summary.csv`、`cpu_20261228_summary.csv`；新图 `fig_mkl.png`（Fig.4-9）。
+- 结果：我方 CPU best 在 12/14 胜出、几何平均 1.185×；但 **HPCG 64³ oneMKL 36.23 vs 我方 19.66 GFLOP/s（0.54×）**，email-Eu-core 6.84 vs6.22（0.91×）。因此报告把 oneMKL 列为外部基线并如实写：规则结构化 HPCG 矩阵上 vendor 库明显更强，不能声称全面超过厂商库。这是 session B 的公平同场比较；不替换主表 session A 的 numbers。

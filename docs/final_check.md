@@ -1,28 +1,29 @@
 # 最终提交核对记录（2026-12-28 更新）
 
-本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（24 页）与答辩 PPT（11 页）。
+本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（26 页）与答辩 PPT（11 页）。
 
 ## 1. 三仓库 public 与提交物
 
 | 仓库 | 可见性 | 默认分支 | 本次相关 ref/状态 |
 |---|---|---|---|
 | 上游原始仓库 https://github.com/hpcg-benchmark/hpcg | public | master | baseline commit `114602d458d1034faa52b71e4c15aba9b3a17698`（HPCG 3.1 HEAD） |
-| 核心仓库（fork）https://github.com/Drizel-zhui/hpcg | public；`fork=true` | master | 分支 `feature/csr-spmv-optimization` head = `8b415d9689247678e34902cd75d6c4c7b0b40ce5`（3 条课程 commits，见下） |
+| 核心仓库（fork）https://github.com/Drizel-zhui/hpcg | public；`fork=true` | master | 分支 `feature/csr-spmv-optimization` head = `8822bb6ce6f62b02bfc40289b6f4a259524e68c5`（4 条课程 commits，见下） |
 | 资料仓库 https://github.com/Drizel-zhui/hpcg-spmv-csr-project | public | main | 截至 `5e5190c` 的基线资料 + 2026-12-28 补充验证提交（见 GitHub history 最新） |
 
 - GitHub API 查询 `private=false`：三个仓库均为 public（fork 继承上游 public；资料库为 public）。
-- 上游 PR：**https://github.com/hpcg-benchmark/hpcg/pull/89**，state=`OPEN`，title=`Add an SpMV/CSR optimization and Roofline benchmark module`，author=`Drizel-zhui`，base=`master`，head=`Drizel-zhui:feature/csr-spmv-optimization`；2026-12-28 补充提交后 **commits=3**，head=`8b415d9689247678e34902cd75d6c4c7b0b40ce5`。是否合并由上游决定，报告与 README 均如实写 PR URL（**不声称已合并**）。
+- 上游 PR：**https://github.com/hpcg-benchmark/hpcg/pull/89**，state=`OPEN`，title=`Add an SpMV/CSR optimization and Roofline benchmark module`，author=`Drizel-zhui`，base=`master`，head=`Drizel-zhui:feature/csr-spmv-optimization`；2026-12-28 补充提交后 **commits=4**，head=`8822bb6ce6f62b02bfc40289b6f4a259524e68c5`。是否合并由上游决定，报告与 README 均如实写 PR URL（**不声称已合并**）。
 - 2026-12-28 再次核对：PR 仍为 OPEN、无 review/comment；没有上游合并加分。
 
 ## 2. 提交作者和署名
 
-核心仓库分支上新增的三条 commit（GitHub API / git log 核对）：
+核心仓库分支上新增的四条 commit（GitHub API / git log 核对）：
 
 | commit | author / email | message |
 |---|---|---|
 | `0a43b12` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | spmv_opt: add SpMV/CSR optimization and Roofline benchmark module |
 | `cd0b0ce` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | docs: link the spmv_opt course-project module from HPCG README |
 | `8b415d9` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | spmv_opt: add cuSPARSE baseline and controlled row-skew experiments |
+| `8822bb6` | Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com> | spmv_opt: add Intel oneMKL CPU SpMV external baseline |
 
 资料仓库 commits 作者均为 `Drizel-zhui <219619891+Drizel-zhui@users.noreply.github.com>`。截至 2026-12-27 的基线提交：
 
@@ -40,17 +41,18 @@
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,645,318 | `5d3c30d811f19123740bb4a21dde87f156fe5388492760811abede7e6b0025e9` |
-| `report/项目报告_谢长君_2024141530011.docx` | 974,084 | `1edb818ab6da2ce3f1c80e73c9fdd5dc9af2389c7f48a28aa25f1bb4bd1399f8` |
-| `slides/答辩_谢长君_2024141530011.pdf` | 1,421,702 | `7cdc26654c52ff629b1150c464e259383e205434e113c24e4da861c0753bec4f` |
-| `slides/答辩_谢长君_2024141530011.pptx` | 713,218 | `e79e83efde4062ed36a834b607ebd2286b96db845fc48e2dcc8ba0996c5aa0d8` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,752,425 | `b2687d7171ea040ca31fbd8dc2e4a2b204cf35c87addf23e17e77c5ab9241d04` |
+| `report/项目报告_谢长君_2024141530011.docx` | 1,057,790 | `976673802c08e8d75f6efb7431ef0fcf1387310b4da072d0303f2f4e3ad446d1` |
+| `slides/答辩_谢长君_2024141530011.pdf` | 1,424,459 | `257cefdcc9eaf7c3809e0d80ea0ce8235ff26ea1271524fc9055f7f562c0602e` |
+| `slides/答辩_谢长君_2024141530011.pptx` | 713,271 | `353cda87deb6b6ff16f3f5d3892e54a9524b6a38dcdea48ed9ae821cbd0753c8` |
 
-- 报告 PDF **24 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**12 个表格、9 幅图**（含 4.8 新增 4 表 3 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
-- 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 24。
+- 报告 PDF **26 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**13 个表格、10 幅图**（含 4.8 新增 5 表 4 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
+- 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 26。
 - 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
 - 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
 - 2026-12-28 补充原始数据（session B，全部独立于主表）：`results/raw/same_nnz_*_r1..3`、`skew_*_r1..3`、`gpu_20261228_r1..3`、`cusparse_r1..3`、`ncu_metrics.csv`、`ncu_metrics_wide.csv`；summary 新增 `supp_controlled_best.csv`, `supp_controlled_long.csv`, `gpu_20261228_summary.csv`, `cusparse_summary.csv`, `gpu_vs_cusparse.csv`, `ncu_roofline.csv`。
 - 2026-12-28 补充计算核对：固定总 nnz=2M 时 CPU best 8.43→39.40 GFLOP/s、GPU 10.19→34.62；skew σ=0→1.5 时 CPU 9.51→9.04、GPU 34.11→31.64、gpu_subwarp4 26.7→19.2。NCU 实测 DRAM 字节为 compulsory 1.40–5.05×；HPCG 286.2 GB/s=91.3% T4 峰值（NCU）。cuSPARSE default 对照：own best 在 14/14 胜出，几何平均 1.42×（1.02–2.51×）。
+- 2026-12-28 新增 CPU oneMKL 2026.3 外部基线：同一 session B、40 线程，我方 CPU best 12/14 胜、几何平均 1.185×，但 HPCG 64³ 为 19.66 vs 36.23 GFLOP/s（0.54×）、email-Eu-core 0.91×；数据 `results/raw/mkl_r1..3`、`cpu_20261228_r1..3`，汇总 `cpu_vs_mkl.csv`、`mkl_summary.csv`、`cpu_20261228_summary.csv`，图 `fig_mkl.png`。
 - 2026-12-28 计量局限：CPU vPMU 未暴露；`perf_event_paranoid` 已从 4 调到 1，`linux-tools-5.15.0-198-generic` 已安装，但 `perf stat -e cycles,instructions,cache-misses` 仍 `<not supported>`（仅 task-clock 可用）；GPU 侧 Nsight Compute 2025.1.1.0 成功采集 DRAM 字节/带宽/利用率（报告 4.8.2）。不要把 GPU 的数字写成 CPU 的计数器结果。
 - 数据来源/许可：`docs/data_sources.md`（SuiteSparse CC-BY-4.0、HPCG BSD-3-Clause、合成矩阵由本项目生成）与 `results/raw/manifests/*.json`（URL/日期/哈希；新 `manifest_skew.json`/`manifest_same_nnz.json`）。
 - 资料仓库自身 LICENSE=CC-BY-4.0（文字/图）；代码遵循核心仓库 HPCG 的 BSD-3-Clause。
@@ -69,7 +71,7 @@
 资料仓库：https://github.com/Drizel-zhui/hpcg-spmv-csr-project
 向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
 ```
-附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，24 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
+附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，26 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
 
 ## 5. 核对命令（可复跑）
 

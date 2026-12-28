@@ -1,0 +1,2 @@
+matrix,nrows,ncols,nnz,kernel,threads,reps,median_s,min_s,max_s,gflops,gbps_compulsory,rel_l2,max_rel_err
+"data/synthetic/syn_n250000_avg8.csr",250000,250000,2000000,mkl_sparse_d_mv,40,10,0.000497291,0.000473071,0.000538307,8.043580117,56.30507691,0,0

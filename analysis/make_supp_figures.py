@@ -96,4 +96,19 @@ ax.set_title("T4: our best sub-warp kernel beats cuSPARSE default on 14/14 matri
 ax.grid(axis="x", color=C_GRID, alpha=0.7, linewidth=0.6); ax.set_axisbelow(True)
 plt.tight_layout()
 fig.savefig(FIG / "fig_cusparse.png", bbox_inches="tight"); plt.close(fig)
+
+# 4 — oneMKL CPU external baseline
+mkl = pd.read_csv(SUM / "cpu_vs_mkl.csv").sort_values("own_over_mkl")
+fig, ax = plt.subplots(figsize=(8.8, 5.0))
+colors = ["#C53030" if v < 1 else "#2B6CB0" for v in mkl.own_over_mkl]
+bars = ax.barh(mkl.dataset, mkl.own_over_mkl, color=colors)
+ax.axvline(1.0, color="#4A5568", linewidth=1, linestyle="--")
+for bar, v in zip(bars, mkl.own_over_mkl):
+    ax.text(v + 0.025, bar.get_y() + bar.get_height()/2, f"{v:.2f}×", va="center", fontsize=8)
+ax.set_xlim(0, 2.35)
+ax.set_xlabel("own best CPU kernel / Intel oneMKL 2026.3 default mkl_sparse_d_mv (GFLOP/s)")
+ax.set_title("CPU vs oneMKL: own wins 12/14, but HPCG 64³ is 0.54× (19.66 vs 36.23 GFLOP/s)", loc="left", fontsize=10.5, fontweight="bold")
+ax.grid(axis="x", color=C_GRID, alpha=0.7, linewidth=0.6); ax.set_axisbelow(True)
+plt.tight_layout()
+fig.savefig(FIG / "fig_mkl.png", bbox_inches="tight"); plt.close(fig)
 print("supplementary figures written")

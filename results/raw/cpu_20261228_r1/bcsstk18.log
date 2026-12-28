@@ -1,0 +1,14 @@
+matrix=data/real/bcsstk18.csr nrows=11948 ncols=11948 nnz=149090 threads=40 reps=10 warmup=3
+csr_scalar                   threads=1   median=0.000185022  s  1.61159    GFLOP/s  10.7028   GB/s  relL2=0
+csr_scalar_omp_static        threads=40  median=1.4362e-05   s  20.7617    GFLOP/s  137.882   GB/s  relL2=0
+csr_scalar_omp_dynamic       threads=40  median=1.9228e-05   s  15.5076    GFLOP/s  102.988   GB/s  relL2=0
+csr_avx512                   threads=1   median=0.000355265  s  0.839317   GFLOP/s  5.57403   GB/s  relL2=1.15328e-16
+csr_avx512_omp_static        threads=40  median=1.7177e-05   s  17.3593    GFLOP/s  115.285   GB/s  relL2=1.15328e-16
+csr_avx512_omp_dynamic       threads=40  median=2.2751e-05   s  13.1062    GFLOP/s  87.0404   GB/s  relL2=1.15328e-16
+  built sell_c8_omp chunks=1494 padded_nnz=149296 build_ms=5.86855
+sell_c8_omp                  threads=40  median=2.9094e-05   s  10.2488    GFLOP/s  68.0641   GB/s  relL2=0
+  built sell_c16_omp chunks=747 padded_nnz=149552 build_ms=4.52845
+sell_c16_omp                 threads=40  median=2.8878e-05   s  10.3255    GFLOP/s  68.5732   GB/s  relL2=0
+  built sell_c32_omp chunks=374 padded_nnz=150144 build_ms=4.4804
+sell_c32_omp                 threads=40  median=3.031e-05    s  9.83768    GFLOP/s  65.3334   GB/s  relL2=0
+wrote results/cpu_20261228_r1/bcsstk18.csv
