@@ -94,3 +94,9 @@
 - 强扩展：`hpcg.dat` 的每 rank 局部网格写 `32 64 64`（npx=2 ⇒ 全局 64×64×64，与单节点基线同工作量）；弱扩展：局部 `64 64 64`（全局 128×64×64，每节点局部工作量与单节点相同）。单节点基线另外在同 session 旧节点运行：20 threads rating 1.60129、40 threads 1.41998。
 - HPCG MPI 结果：强 2×20 = rating 3.1611（1.974×, 98.7%）；强 2×40 = 2.75116（1.937×, 96.9%）；弱 2×20 =3.03194（1.893×,94.7%）；弱 2×40=2.66363（1.876×,93.8%）。全部 VALID。原始 6 份报告在 `results/raw/hpcg_mpi/`，解析脚本 `analysis/build_mpi_summary.py` → `results/summary/mpi_scaling.csv`，图 `fig_mpi_scaling.png`，报告 4.8.5/表 4-10/图 4-10。
 - 观察：20 threads/node 在两节点强/弱扩展均优于 40 threads/node（3.161>2.751、3.032>2.664），SMT 对 HPCG 64³ 的 MG/Smoother 无益；MPI 强/弱扩展效率 93.8–98.7%。仍未做 multi-GPU、>2节点、GPU+MPI 混合。
+
+
+## 9. 2026-12-28 18:20：run_suite.sh 端到端烟雾验证
+
+- 在旧节点（保留了 session A 的 data/ 与 venv）把 `spmv_opt/` 的最终脚本上传后，执行 `bash spmv_opt/scripts/run_suite.sh cpu 40 1`（1 轮，每矩阵 3warmup+10计时，40 线程），`timeout 300s` 内成功结束。脚本重新 configure/build `/root/spmv/build_spmv`，然后按 `data/synthetic/*.csr` 与 `data/real/*.csr` 对 14 个矩阵生成 `results/cpu_r1/<name>.csv` 与 `.log` 共 28 个文件，退出码 0（RUN_SUITE_OK）。
+- 这验证了 `run_suite.sh` 的 shell 语法、路径、构建、遍历和 CSV/log 写出可以端到端运行；之前只有脚本审阅、没有实跑的这种可复现性缺口已补。日志保存在 `results/raw/validation/run_suite_cpu_40_1_round1.log`。该烟雾测试只做 1 轮，报告主结果仍用 session A 的 3 轮数据；未用它替代主表。

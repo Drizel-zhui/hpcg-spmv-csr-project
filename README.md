@@ -42,7 +42,7 @@
 | `results/summary/` | 由 `analysis/build_summary.py` 重算的汇总：`headline.csv`、`cpu_summary.csv`、`gpu_summary.csv`、`thread_scaling.csv`、`roofline.csv`、`hpcg_summary.csv`、`stream_summary.csv` 等 |
 | `results/figures/` | 6 张报告图：系统数据流、CPU/GPU 优化阶梯、稀疏度扫描、Roofline、线程伸缩、HPCG 时间分解 |
 | `analysis/` | `build_summary.py`（三轮→中位数/CV/加速比）、`make_figures.py`（全部图） |
-| `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`design_decisions.md` |
+| `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`HPCG_MPI_SCALING.md`、`design_decisions.md` |
 | `submission/` | 学习通答题框可直接粘贴的答案与最终核对清单 |
 | `template/` | 课程《项目报告模板》原件（生成报告/复算排版的输入；版权属课程提供方） |
 | `LICENSE` | 文字/图表 CC-BY-4.0；代码遵循核心仓库 HPCG 的 BSD-3-Clause |

@@ -1,0 +1,37 @@
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found OpenMP_CXX: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /root/spmv/build_spmv
+[ 12%] Building CXX object CMakeFiles/spmv_opt.dir/src/spmv.cpp.o
+[ 25%] Building CXX object CMakeFiles/spmv_stream_cpu.dir/bench/stream_cpu.cpp.o
+[ 37%] Linking CXX executable spmv_stream_cpu
+[ 37%] Built target spmv_stream_cpu
+[ 50%] Linking CXX static library libspmv_opt.a
+[ 50%] Built target spmv_opt
+[ 62%] Building CXX object CMakeFiles/spmv_bench.dir/bench/spmv_bench.cpp.o
+[ 75%] Building CXX object CMakeFiles/test_spmv.dir/tests/test_spmv.cpp.o
+[ 87%] Linking CXX executable test_spmv
+[ 87%] Built target test_spmv
+[100%] Linking CXX executable spmv_bench
+[100%] Built target spmv_bench
+cpu round 1: syn_n250000_avg128
+cpu round 1: syn_n250000_avg16
+cpu round 1: syn_n250000_avg32
+cpu round 1: syn_n250000_avg4
+cpu round 1: syn_n250000_avg64
+cpu round 1: syn_n250000_avg8
+cpu round 1: bcsstk14
+cpu round 1: bcsstk18
+cpu round 1: cit-HepPh
+cpu round 1: coAuthorsDBLP
+cpu round 1: email-Eu-core
+cpu round 1: hpcg_64cube_27pt
+cpu round 1: web-Google
+cpu round 1: wiki-Vote
