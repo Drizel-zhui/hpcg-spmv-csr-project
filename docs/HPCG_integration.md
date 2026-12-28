@@ -45,3 +45,15 @@
   4. 在每个平台的实际 HPCG 工作负载上跑三轮并报告整体 rating。
 
 相关日志：`results/raw/hpcg_reports/hpcg64_base.txt`, `hpcg64_unroll4apt.txt`, `hpcg64_integrated_avx512_INVALID.txt`, `hpcg64_integrated_avx512_valid_but_slower.txt`。
+
+## 4. 2026-12-28 追加：oneMKL 的 ComputeSPMV 集合同样失败（线程层冲突）
+
+因为独立 CPU 基准中 oneMKL 2026.3 在 HPCG 64³ 矩阵达到 36.23 GFLOP/s（我方最佳 19.66），我们又临时把它接入 `/root/hpcg_mkl`（从已经处理了对角线回退的 `/root/hpcg_integrated` 复制，未进入核心仓库）：
+
+- `OptimizeProblem` 对同一扁平 CSR 创建 `mkl_sparse_d_create_csr` handle，做 `mkl_sparse_set_mv_hint(...,1000)` / `mkl_sparse_optimize`（计时外）；`ComputeSPMV` 用 `mkl_sparse_d_mv`，并保留 TestCG 对角线回退。HPCG 结果 **VALID**。
+- 单独 SpMV 变快：raw SpMV time 0.115468 s / 18.177 GFLOP/s，vs 同 session reference 0.127237 s / 16.4956 GFLOP/s（约 +10%）。
+- 但整个应用变慢：DDOT 0.31353 s vs baseline 0.02032 s（约 15× 慢），WAXPBY 0.0196 vs 0.0138，MG 9.761 vs 9.667；Total 10.2109 vs 9.82935，HPCG rating **1.37085 vs 1.42909**（下降约 4%）。
+- 根因表现：oneMKL 的线程层/线程池与 HPCG 的 GNU OpenMP 竞争（仅 SpMV 调用后，相邻的 DDOT/WAXPBY 被显著拖慢）。试了 `MKL_THREADING_LAYER=GNU`、`MKL_WAIT_POLICY=PASSIVE`、`KMP_BLOCKTIME=0`、去掉全局 `mkl_set_num_threads` 等，DDOT 仍 0.31–0.35 s，未解决。
+- **处理**：这个 oneMKL 集成也保持为负结果/工程教训，不进入核心仓库；正文 4.8.4 明确写“独立基准 oneMKL 快，但直接集成会在全应用线程层冲突”。若以后要使用，需先统一/隔离线程层或把 MKL 调用放到隔离的线程组。
+
+临时目录：`/root/hpcg_mkl`、`/root/hpcg_mkl_build`、`hpcg_runs/mkl_integ64*`（只存在云盘；如仍保留可复跑，参考 `analysis`/实验日志）。没有把临时集成补丁作为核心提交。

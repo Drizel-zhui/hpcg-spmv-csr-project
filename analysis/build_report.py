@@ -495,6 +495,7 @@ i.image("fig_mkl.png", 14.8)
 i.caption("图 4-9　CPU 外部基线：我方最佳 / Intel oneMKL 的 GFLOP/s 比值；几何平均 1.185×、12/14 胜，但 HPCG 64³ 为 0.54×（19.66 vs 36.23 GFLOP/s）")
 i.p("结果比只看自写基线更能说明边界：我方 CPU 最佳在 12/14 个数据集胜出，几何平均 1.185×，在受控合成/真实图上多数的优势为 1.05–1.88×（bcsstk18、cit-HepPh、coAuthorsDBLP、web-Google 最大）；但 HPCG 64³ 上 oneMKL 36.23 vs 我方 19.66 GFLOP/s（我方 0.54×），email-Eu-core 也是 0.91×（6.22 vs 6.84）。这反驳了“我们的手写 AVX-512/OpenMP 已经是 CPU 上最好”的可能夸大：oneMKL 的 inspector/executor 能够识别结构化的 27-point/规则稀疏模式并生成更强专业化代码，而我们的最佳 HPCG kernel 仍是通用行内核；对于不可预测的高度不规则图，我们按 profile 选择的自适应/多 kernel 反而经常快于 MKL 的通用默认路径。正确结论是条件化的：没有对所有矩阵都最优的实现；HPCG 规则结构化矩阵上 oneMKL 更强（差约 1.84×），不规则图（特别是 bcsstk18/cit-HepPh）上我们的手写实现有优势。")
 i.p("这给出了最明确的下一步工程方向，而不是再调子 warp：CPU 侧把 oneMKL 作为一个可选的 mkl_sparse_d_mv 后端/自动分支（默认不启用，保持核心可构建），或学习其 inspector 针对规则矩阵的格式与向量化；GPU 侧保留我们的 subwarp 并在 14/14 上胜 cuSPARSE default 的事实作为补充。必须强调：这是统一的 “我方 best vs vendor default” 比较；MKL 未调参数不代表其最优，我们未用 MKL 的其它 hints；也不能宣称“比 MKL 快”作为整体结论。")
+i.p("作为该方向的第一步，我们还把 oneMKL 临时接到 HPCG 的 ComputeSPMV（临时副本，不进入核心提交）：OptimizeProblem 对同一扁平 CSR 创建 mkl_sparse_d_mv handle（mkl_sparse_set_mv_hint/mkl_sparse_optimize 在计时外），HPCG 实际迭代得到 VALID。raw SpMV 0.115468 s / 18.177 GFLOP/s，比同 session reference 0.127237 s / 16.496 GFLOP/s 快约 10%；但 DDOT 0.31353 s vs baseline 0.02032 s（约 15 倍慢）——oneMKL 使用的线程层与 HPCG 的 GNU OpenMP 发生争用。Total 10.2109 s vs 9.82935 s、HPCG rating 1.37085 vs 1.42909，反而变差。我们还试了 MKL_THREADING_LAYER=GNU、MKL_WAIT_POLICY=PASSIVE、KMP_BLOCKTIME=0、去掉全局 mkl_set_num_threads 等设置，DDOT 仍为 0.31–0.35 s，未解决。故 oneMKL 集成是一个有价值的失败工程实验：vendor library 在孤立 SpMV 上更快，但全应用引入线程层冲突；核心仓库不提交，报告如实记录。若要用 oneMKL，需要先统一/隔离 HPCG 与 MKL 的 OpenMP 线程层。")
 i.p("补充实验合计新增了 10 个控制变量矩阵（6 个固定 nnz + 4 个行长偏斜）、3 轮 own GPU（14 矩阵 ×5 kernel）、3 轮 cuSPARSE（14 矩阵）、3 轮 oneMKL（14 矩阵）、3 轮 own CPU（14 矩阵）与 14 个 NCU profile。它们没有改变前文主结果，却把四类最容易被质疑的解释补成了可复核的证据：行长效应需要固定工作集才能归因；compulsory 字节只是下界而实测 DRAM 在 HPCG 上已到 91.3% 峰值；自己的 GPU kernel 在 T4 上超过 cuSPARSE 默认基线；自己的 CPU kernel 在 12/14 上超过 oneMKL 默认但在 HPCG 结构化矩阵上明显落后。")
 
 # ---------------------------------------------------------------------------
@@ -510,7 +511,7 @@ i.heading2("5.2 不足与下一步")
 i.bullets([
     "范围：只有单机单 T4；多机 MPI 与 multi-GPU 未做。下一步可在 2–4 节点上做 Halo/通信与强/弱扩展实验，并测真实 HPCG 多进程。",
     "测量：GPU 侧已用 Nsight Compute 补齐 DRAM 字节/带宽利用率（4.8.2）；CPU 侧该 VM 的 vPMU 不可用（perf stat 仅能取 task-clock，cycles/instructions/cache-misses 均为 <not supported>），下一步在裸机 perf/AMD uProf 或 cache simulator 上补 CPU 的 cache-miss/CPI。",
-    "基线：GPU 的 cuSPARSE default（4.8.3，14/14 胜、几何平均 1.42×）与 CPU 的 oneMKL 2026.3 default（4.8.4，12/14 胜、几何平均 1.185×）已补；但 HPCG 64³ 的 CPU oneMKL 为 36.23 vs 我方 19.66 GFLOP/s，下一步应针对规则结构优化或接入 MKL inspector，并对两个库的 algorithm/hint 做调优后再下结论。",
+    "基线：GPU 的 cuSPARSE default（4.8.3，14/14 胜、几何平均 1.42×）与 CPU 的 oneMKL 2026.3 default（4.8.4，12/14 胜、几何平均 1.185×）已补；但 HPCG 64³ 的 CPU oneMKL 为 36.23 vs 我方 19.66 GFLOP/s，且直接接入 HPCG 的临时试验因 MKL/OpenMP 线程层冲突使 DDOT 慢约 15×（4.8.4）而整体变差。下一步应先解决线程层隔离/统一，再针对规则结构优化 MKL inspector，并对两个库的 algorithm/hint 调优后下结论。",
     "算法：未做 CSR5/merge-path/row-splitting/降精度等；下一步在大规模偏斜图上做 merge-based 负载均衡，并测量预处理摊销。",
     "HPCG：当前集成只触及 ComputeSPMV，且 VALID 后仍比 reference 慢；下一步要同时优化 MG smoother、Halo、减少同步，以及以实际 HPCG 的多次迭代/缓存状态为测量条件。",
     "数据：合成矩阵已补 6 个固定总 nnz 的 (n,avg) 扫描与 4 个同 n/nnz 的 lognormal 行长偏斜扫描（4.8.1）；下一步可加更多幂律/真实 PDE矩阵，并把主结果的 3 轮重复提升到 5–10 轮、给出置信区间。",
