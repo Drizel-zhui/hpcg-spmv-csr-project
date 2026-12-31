@@ -107,7 +107,7 @@ for i, url in enumerate(urls, start=1):
 # Add submission date and a page break after the cover information.
 info_p = doc.add_paragraph()
 info_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = info_p.add_run("提交日期：2026-12-27　　｜　　单人队　　｜　　GitHub：@Drizel-zhui　　｜　　报告版本：final")
+r = info_p.add_run("报告日期：2026-12-28　　｜　　单人队　　｜　　GitHub：@Drizel-zhui　　｜　　报告版本：final")
 r.font.size = Pt(9)
 r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 t_repo._tbl.addnext(info_p._p)

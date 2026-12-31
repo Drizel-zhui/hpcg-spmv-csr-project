@@ -1,6 +1,6 @@
-# 最终提交核对记录（2026-12-28 更新）
+# 最终提交核对记录（2027-01-01 最终复核）
 
-本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（29 页）与答辩 PPT（11 页）；`run_suite.sh` 已做端到端 1 轮实跑验证。
+本文件是提交前的核对，不以“计划”代替结果；URL/visibility/PR/commit 均通过 GitHub API 在实际提交后查询。2026-12-28 的补充验证已更新到核心代码、资料数据、报告（29 页）与答辩 PPT（11 页）；`run_suite.sh` 已做端到端 1 轮实跑验证。2027-01-01 对照第 8 讲 p.68–70 与报告模板完成最终复核（见 `project_requirements.md` §6），并重查 GitHub public/PR/HEAD。
 
 ## 1. 三仓库 public 与提交物
 
@@ -8,11 +8,11 @@
 |---|---|---|---|
 | 上游原始仓库 https://github.com/hpcg-benchmark/hpcg | public | master | baseline commit `114602d458d1034faa52b71e4c15aba9b3a17698`（HPCG 3.1 HEAD） |
 | 核心仓库（fork）https://github.com/Drizel-zhui/hpcg | public；`fork=true` | master | 分支 `feature/csr-spmv-optimization` head = `8822bb6ce6f62b02bfc40289b6f4a259524e68c5`（4 条课程 commits，见下） |
-| 资料仓库 https://github.com/Drizel-zhui/hpcg-spmv-csr-project | public | main | 截至 `5e5190c` 的基线资料 + 2026-12-28 补充验证提交（见 GitHub history 最新） |
+| 资料仓库 https://github.com/Drizel-zhui/hpcg-spmv-csr-project | public | main | 复核时 head = `d40d128d9b457df9294c85cf23f1c98afbc99b8d`；随后 2027-01-01 文档校订 commit 见 GitHub history 最新 |
 
 - GitHub API 查询 `private=false`：三个仓库均为 public（fork 继承上游 public；资料库为 public）。
 - 上游 PR：**https://github.com/hpcg-benchmark/hpcg/pull/89**，state=`OPEN`，title=`Add an SpMV/CSR optimization and Roofline benchmark module`，author=`Drizel-zhui`，base=`master`，head=`Drizel-zhui:feature/csr-spmv-optimization`；2026-12-28 补充提交后 **commits=4**，head=`8822bb6ce6f62b02bfc40289b6f4a259524e68c5`。是否合并由上游决定，报告与 README 均如实写 PR URL（**不声称已合并**）。
-- 2026-12-28 再次核对：PR 仍为 OPEN、无 review/comment；没有上游合并加分。
+- 2027-01-01 再次核对 GitHub API：PR 仍为 `OPEN`、`MERGEABLE`、`mergeStateStatus=CLEAN`、commits=4、reviews=0、comments=0、isDraft=false、mergedAt=null；没有上游合并加分。三仓库 `private=false`（核心 `fork=true`）。
 
 ## 2. 提交作者和署名
 
@@ -37,17 +37,18 @@
 - 提交使用本机 repo-local `user.name=Drizel-zhui`、`user.email=219619891+Drizel-zhui@users.noreply.github.com`；**未使用 AI 账号或 AI co-author 署名**。未改全局 git 配置。
 - 报告作者/负责人：谢长君，2024141530011（学号来自本机文件/用户上下文；GitHub 实际账号 @Drizel-zhui）。
 
-## 3. 最终文件与校验（2026-12-28 更新）
+## 3. 最终文件与校验（2027-01-01 复核）
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,941,639 | `78a6c86f0afbe39486fbb048581d01abb74e8a3a21001a6e6d92264c4c93811e` |
-| `report/项目报告_谢长君_2024141530011.docx` | 1,175,340 | `3ceff3024303969c0ffe5833ab591e04cd3cd3d18468f7cd224ecc5f958042bf` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,941,244 | `1403595aff7cf3c92e5bb77d1f2fdd0b76964e35e00b024d4eb37dd3836b3b6d` |
+| `report/项目报告_谢长君_2024141530011.docx` | 1,175,338 | `f43cdaf5d8254512b389ecf35b3cd1e90648d106af5604a39ad898f02935e8aa` |
 | `slides/答辩_谢长君_2024141530011.pdf` | 1,425,367 | `ab31aa27585e1d5408f6f5a1bd52a4c4ba211040031fd29f12f62322a8d97dae` |
 | `slides/答辩_谢长君_2024141530011.pptx` | 713,296 | `95fb764b7d9bdf4481625710284c7c37212ad0399d1e9b410f9e4a2d62f81694` |
 
 - 报告 PDF **29 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**15 个表格、12 幅图**（含 4.8 新增 7 表 6 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
 - 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 29。
+- 2027-01-01 复核修正：报告封面“提交日期 2026-12-27”与 4.8 补充实验日期不一致，已改“报告日期：2026-12-28”（哈希同步更新）；README 的旧“6 张图”、旧 3-commit 示例和字节口径措辞已与 `results/`、`analysis/` 实际目录对齐。
 - 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
 - 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
 - 2026-12-28 补充原始数据（session B，全部独立于主表）：`results/raw/same_nnz_*_r1..3`、`skew_*_r1..3`、`gpu_20261228_r1..3`、`cusparse_r1..3`、`ncu_metrics.csv`、`ncu_metrics_wide.csv`；summary 新增 `supp_controlled_best.csv`, `supp_controlled_long.csv`, `gpu_20261228_summary.csv`, `cusparse_summary.csv`, `gpu_vs_cusparse.csv`, `ncu_roofline.csv`。

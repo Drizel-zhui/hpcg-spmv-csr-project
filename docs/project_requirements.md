@@ -9,7 +9,7 @@
 - 从五类题目中选**题目（五）SpMV / CSR**（p.63–67）：
   > 稀疏矩阵乘是 HPCG 的核心核之一。任务：**CSR / 向量化 / 多线程优化，测不同稀疏度下的带宽与 Roofline**。
 - 我们使用 HPCG 官方仓库作为真实上游，以 HPCG 的 27-point 3D 稀疏矩阵、SuiteSparse 真实图/工程矩阵和受控稀疏度合成矩阵作为输入；不是脱离真实工作负载的 toy benchmark。
-- 单人队；基础版=单机 CPU，本轮进阶部分=单机 40 vCPU + 1×Tesla T4 的 GPU 扩展（p.62 允许进阶版使用自带机器；多机属于可选而非强制）。
+- 单人队；基础版=单机 CPU；进阶部分首先是单机 40 vCPU + 1×Tesla T4 的 GPU 扩展；2026-12-28 又在两台同规格云节点上补了两节点 MPI HPCG 强/弱扩展（4.8.5）与两节点×双 T4 行分区数据并行 SpMV（4.8.6；x 复制、无 Halo 的限定结果）。p.62 允许进阶版使用自带机器/多机。
 
 ## 2. 提交物（p.68、p.69）
 
@@ -26,8 +26,8 @@
 
 | 维度 | 权重 | 本项目的对应证据 |
 |---|---:|---|
-| 优化效果 | 35% | `results/summary/headline.csv`：CPU 相对标量基线几何平均 15.46×（14 个工作负载）；GPU 相对 thread-per-row 基线几何平均 2.33×；HPCG 64³ 上 CPU 22.26 / GPU 34.14 GFLOP/s，约 1.20× / 1.84× HPCG raw reference |
-| 代码质量与可复现 | 30% | CMake 可选 CPU/GPU 构建；`test_spmv` 单元测试；CSV 字段固定；`run_suite.sh` 三轮复现；10 次 warm-up+计时；全量 SHA-256 manifest；README/build/run 命令 |
+| 优化效果 | 35% | `results/summary/headline.csv`：CPU 相对标量基线几何平均 15.46×（14 个工作负载）；GPU 相对 thread-per-row 基线几何平均 2.33×；HPCG 64³ 上 CPU 22.26 / GPU 34.14 GFLOP/s，约 1.20× / 1.84× HPCG raw reference。补充：GPU best 在 14/14 胜 cuSPARSE default（1.42×），CPU best 12/14 胜 oneMKL（1.185×，但 HPCG 0.54×）；两节点 HPCG 强/弱扩展 1.974×/1.893×；两节点×双 T4 SpMV 1.962–1.989×（x 复制限定） |
+| 代码质量与可复现 | 30% | CMake 可选 CPU/GPU 构建；`test_spmv` 单元测试；CSV 字段固定；`run_suite.sh` 三轮复现（3 次预热+10 次计时/轮，2026-12-28 已实跑 CPU/GPU 两条分支）；全量 SHA-256 manifest；README/build/run 命令；汇总/报告/PPT 均由 analysis 脚本生成 |
 | 项目报告 | 25% | 六章报告；数据表→图→原因分析；线程伸缩、稀疏度扫描、STREAM/Roofline、HPCG 实测；负结果和局限如实写出 |
 | 提交规范 | 10% | GitHub 提交作者为本人账号；fork 上游而非新建；上游 PR；数据来源/许可；资料仓库提交日志与实验记录 |
 | PR 被上游合并（加分） | +10% | 已提交 PR，是否合并由上游决定，报告如实写链接与状态 |
@@ -50,3 +50,11 @@
 - [x] 资料仓库 README 与实际目录一致
 - [x] 学习通答题框答案文件 `submission/学习通答题框.txt`
 - [x] 最终核对脚本/记录（见 `docs/final_check.md`）
+
+
+## 6. 2027-01-01 最终复核
+
+- 按第 8 讲 p.68–70 再次逐项核对：优化效果、代码质量与可复现、项目报告、提交规范（及未获得的上游合并加分）分别见本文件第 3 节；没有新的硬性提交物缺口。
+- 实际查询：上游/核心/资料仓库均 public；核心分支 head `8822bb6…`（4 commits）；PR #89 `OPEN`、`MERGEABLE`、无 review/comment（合并加分未获得，如实不声称）；复核时资料仓库 head `d40d128…`；随后 2027-01-01 文档校订 commit 见 GitHub history 最新。
+- 报告 29 页、六章固定、15 表、12 图、无模板提示残留；README 的图数/脚本/字节口径与 `results/`、`analysis/` 实际目录已重新对齐；报告封面的报告日期改为 2026-12-28（本轮补充实验日期，避免旧 12-27 与 4.8 矛盾）。
+- 结论：课程要求的四类提交物（核心 fork+PR、资料仓库含文档/数据/PPT/讨论、报告 PDF、数据来源/许可）齐全；仍未实现的只是可选的工程扩展（x 分布式多 GPU、>2 节点、GPU 版 HPCG、CPU PMU 裸机计数），已在报告/README 明确写出，不作虚假声明。

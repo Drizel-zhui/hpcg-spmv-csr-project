@@ -41,8 +41,8 @@
 | `slides/` | 答辩 PPT（及导出 PDF） |
 | `results/raw/` | 云端原始 CSV 与日志：CPU 3 轮、GPU 锁频 3 轮、线程伸缩、STREAM、HPCG 报告、环境信息；`manifests/` 为数据来源/哈希/参数 |
 | `results/summary/` | 由 `analysis/build_summary.py` 重算的汇总：`headline.csv`、`cpu_summary.csv`、`gpu_summary.csv`、`thread_scaling.csv`、`roofline.csv`、`hpcg_summary.csv`、`stream_summary.csv` 等 |
-| `results/figures/` | 6 张报告图：系统数据流、CPU/GPU 优化阶梯、稀疏度扫描、Roofline、线程伸缩、HPCG 时间分解 |
-| `analysis/` | `build_summary.py`（三轮→中位数/CV/加速比）、`make_figures.py`（全部图） |
+| `results/figures/` | 12 张报告图：6 张主图（系统数据流、CPU/GPU 优化阶梯、稀疏度扫描、线程伸缩、Roofline、HPCG 时间分解）+ 6 张补充图（fig_controlled、fig_ncu、fig_cusparse、fig_mkl、fig_mpi_scaling、fig_multigpu） |
+| `analysis/` | `build_summary.py`（三轮→中位数/CV/加速比）、`make_figures.py`（主图）、`build_supplement.py` + `make_supp_figures.py`（控制变量/NCU/厂商库基线）、`build_mpi_summary.py`、`build_multigpu_summary.py`、`make_gpu_partitions.py`、`build_report.py`、`make_slides.py` |
 | `docs/` | `project_requirements.md`（与第8讲 PDF 的对照）、`data_sources.md`（出处/版本/许可）、`experiment_log.md`（操作日志与修正）、`HPCG_REAL_MATRIX.md`、`HPCG_integration.md`、`HPCG_MPI_SCALING.md`、`MULTIGPU_SPMV_SCALING.md`、`design_decisions.md` |
 | `submission/` | 学习通答题框可直接粘贴的答案与最终核对清单 |
 | `template/` | 课程《项目报告模板》原件（生成报告/复算排版的输入；版权属课程提供方） |
@@ -57,7 +57,7 @@
 git clone https://github.com/Drizel-zhui/hpcg.git core
 cd core
 git checkout feature/csr-spmv-optimization
-git log --oneline -3                       # 0a43b12, cd0b0ce (作者 Drizel-zhui)
+git log --oneline -4                       # 8822bb6, 8b415d9, cd0b0ce, 0a43b12 (作者 Drizel-zhui)
 
 # 2) 构建 + 单元测试（CPU，Xeon 上约 10 秒）
 cmake -S spmv_opt -B build_spmv -DCMAKE_BUILD_TYPE=Release
@@ -87,14 +87,14 @@ python ../materials/analysis/make_figures.py
 ```
 
 > 实际云端运行路径与输出名：`results/raw/cpu_r{1,2,3}/`、`results/raw/gpu_r{1,2,3}/`（锁频轮）；`build_summary.py` 的输入就是这些文件。
-> 复现时可在任意目录执行脚本；`DATA_DIR` 可覆盖数据位置。`run_suite.sh` 中的 OpenMP 环境为 `OMP_PROC_BIND=close`、`OMP_PLACES=cores`、`OMP_WAIT_POLICY=active`，计时参数为 3 warmup + 10 timed，每轮独立；3 轮独立 suite。
+> 复现时可在任意目录执行脚本；`DATA_DIR` 可覆盖数据位置。`run_suite.sh` 中的 OpenMP 环境为 `OMP_PROC_BIND=close`、`OMP_PLACES=cores`、`OMP_WAIT_POLICY=active`，计时参数为 3 warmup + 10 timed，每轮独立；3 轮独立 suite。2026-12-28 已在旧节点实跑验证 `run_suite.sh cpu 40 1` 与 `run_suite.sh gpu 1` 两条分支（RUN_SUITE_OK / RUN_SUITE_GPU_OK；日志在 `results/raw/validation/`）。
 
 ## 测法与口径（一页）
 
 - 每个 kernel 每个矩阵：3 次预热 + 10 次计时/轮 × **3 轮**（独立进程/suite），轮内取中位数，再取三轮中位数；`round_cv_pct` 与 `round_spread_pct` 在 `cpu_summary.csv`/`gpu_summary.csv` 中。
 - CPU 用 `std::chrono::steady_clock`；GPU 用 CUDA events（核内，含 launch/同步）。
 - `gflops = 2 * nnz / time`（每次乘加 2 flop）。
-- `gbps_compulsory = (12*nnz + 8*(n+1) + 8*n) / time`；**不含 x 读取**（因为 x 在多数矩阵可驻留缓存；含 x 会重复计算其复用）。故 `gbps_compulsory` 是“compulsory/有意识保守的字节模型”，不是完整 DRAM 流量。
+- `gbps_compulsory = (12*nnz + 8*(n+1) + 8*n) / time`：含矩阵 value/column、行指针与 y 写出，**不含 x 读取**（x 在多数矩阵可驻留缓存；含 x 会重复计算其复用）。故 `gbps_compulsory` 是“compulsory/有意识保守的字节模型”，不是完整 DRAM 流量。
 - 算术强度 = `2nnz / bytes_compulsory`，与 STREAM 实测 roofline 对照；报告里对高于经验线的点用缓存复用/测量口径解释，没有把它们当作超硬件峰值。
 - 正确性：每个 kernel 每个数据集都与 `csr_spmv_scalar` 比较，在 CSV 中写 `rel_l2` 和 `max_rel_err`；通过阈值 1e-12，实测最大 rel-L2=5.94e-16、最大 max-rel=9.17e-12（极小分母项）。
 - 硬件测量环境原文：`results/raw/env/environment.txt`；T4 SM 时钟锁定证据：`results/raw/env/gpu_clock_lock_note.txt`、`nvidia_smi_after_lock.txt`。
