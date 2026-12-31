@@ -62,6 +62,12 @@ def base_font(style, east="宋体"):
     if rf is None:
         rf = OxmlElement("w:rFonts")
         rpr.insert(0, rf)
+    # Theme fonts take precedence over explicit rFonts in Word/LibreOffice.
+    # Remove the template's theme references so every heading really uses
+    # the intended SimHei/Times New Roman pair instead of MS-Gothic/Calibri fallbacks.
+    for a in list(rf.attrib):
+        if "theme" in a.rsplit("}", 1)[-1].lower():
+            del rf.attrib[a]
     rf.set(qn("w:eastAsia"), east)
     rf.set(qn("w:ascii"), "Times New Roman")
     rf.set(qn("w:hAnsi"), "Times New Roman")
@@ -70,7 +76,7 @@ def base_font(style, east="宋体"):
 doc = Document(TEMPLATE)
 base_font(doc.styles["Normal"], "宋体")
 for sname in ("Heading 1", "Heading 2", "Heading 3"):
-    base_font(doc.styles[sname], "黑体")
+    base_font(doc.styles[sname], "SimHei")
 doc.core_properties.title = "HPCG SpMV / CSR 课程项目报告"
 doc.core_properties.author = "谢长君 (2024141530011)"
 doc.core_properties.subject = "《计算机组成与体系结构》课程项目：题目（五）SpMV / CSR"
@@ -138,7 +144,8 @@ class Ins:
         self.el = el
 
     def p(self, text="", *, size=11, bold=False, color=None, align=None,
-          first=True, before=0, after=4, line=1.28, italic=False, keep=False):
+          first=True, before=0, after=4, line=1.28, italic=False, keep=False,
+          east="宋体"):
         p = doc.add_paragraph()
         p.style = doc.styles["Normal"]
         pf = p.paragraph_format
@@ -165,13 +172,13 @@ class Ins:
             if rf is None:
                 rf = OxmlElement("w:rFonts")
                 rpr.append(rf)
-            rf.set(qn("w:eastAsia"), "宋体")
+            rf.set(qn("w:eastAsia"), east)
         self._place(p._p)
         return p
 
     def heading2(self, text, *, before=10):
         return self.p(text, size=13, bold=True, color=(0x1F, 0x4E, 0x79), first=False,
-                      before=before, after=3, keep=True)
+                      before=before, after=3, keep=True, east="SimHei")
 
     def bullets(self, items):
         for it in items:
@@ -292,7 +299,7 @@ i.p("GPU 路径在 NVIDIA Tesla T4（sm_75，40 SM，15 GiB GDDR6）上实现，
 i.bullets([
     "gpu_thread_per_row（GPU 基线）：一个 CUDA 线程负责一整行，grid-stride 循环写成逐元素 y[row] += values[j]·x[col_idx[j]]；不同线程的行长和地址互不相关，写回 y 也分散。它代表最直接的 CSR 映射。",
     "gpu_warp32_per_row：一个 32-lane warp 负责一行；lane=lane_id 从 b+lane 开始、步长 32 扫描该行，然后 __shfl_down_sync(0xffffffff, sum, offset) 做 warp 归约，lane 0 写 y[row]。对长行有更好的合并访存，但短行会让大部分 lane 空转。",
-    "gpu_subwarp4/8/16：每组 G∈{4,8,16} 个 lane 负责一行，每行内步长 G；归约使用与组对应的掩码和 __shfl_down_sync(mask, sum, offset, G)（宽度 G），仅组内 lane 0 写回。G=4 时一个 block 处理 64 行，G=8 时 32 行，G=16 时 16 行。这样在低平均 nnz 的图中减少空转，同时保留一定 coalescing；但组内负载不均和归约步数会随 G 变化。",
+    "gpu_subwarp4/8/16：每组 G 取 {4,8,16} 个 lane 负责一行，每行内步长 G；归约使用与组对应的掩码和 __shfl_down_sync(mask, sum, offset, G)（宽度 G），仅组内 lane 0 写回。G=4 时一个 block 处理 64 行，G=8 时 32 行，G=16 时 16 行。这样在低平均 nnz 的图中减少空转，同时保留一定 coalescing；但组内负载不均和归约步数会随 G 变化。",
 ])
 i.p("x 的读取在三个 GPU kernel 族里都使用 __ldg（只读数据缓存），values/col_idx 的连续访问也依赖编译器生成向量/合并加载；所有指针都标记 __restrict__。由于 GPU 的动态时钟会显著影响性能与轮间方差，正式三轮测量前通过 nvidia-smi -lgc 1590,1590 把 SM 时钟固定到该卡的最大值 1590 MHz（memory clock 5001 MHz、power limit 70 W），并保留 nvidia-smi 输出作为证据（results/raw/env/nvidia_smi_after_lock.txt）。")
 i.heading2("2.4 指标定义与 Roofline 模型")
@@ -436,7 +443,7 @@ i.p("反直觉结果的价值：本报告的核心学习不在于得到最大数
 i.heading2("4.8 补充验证：控制变量、Nsight 字节审计与厂商库外部基线")
 i.p("在初版提交之后，我们又针对三类“最可能被严格评审追问”的问题补做了实验：① 原 4.3 的稀疏度扫描同时改变了行长和总工作集，无法判断因果；② Roofline 的 compulsory 字节是假设值，不是硬件实测；③ 之前只和自实现基线比较，没有 NVIDIA/Intel 官方库对照。以下结果来自 2026-12-28 重启同一规格云实例后的 session B；跨 boot 的绝对 GFLOP/s 会有约 10% 漂移，所以 cuSPARSE 与 oneMKL 的对照只使用 session B 内同一时间的 own 与厂商库数值，不把它们与表 4-1 的旧 session 绝对值混比。原始结果分别在 results/raw/{same_nnz,skew}_*、results/raw/gpu_20261228_r*、results/raw/cpu_20261228_r*、results/raw/cusparse_r*、results/raw/mkl_r*、results/raw/ncu_metrics*.csv。")
 i.heading2("4.8.1 固定总 nnz 与行长偏斜的控制变量")
-i.p("原来的图 4-2（n 固定 250,000）从 avg4 到 avg128 时 nnz 从 1M 增到 32M，工作集从约 16MB 增到 388MB，同时越过 33MiB 的 L3；因此“行长变长导致 CPU 吞吐下降”的说法并不成立。为了拆开变量，我们生成两组新矩阵（scripts/prepare_synthetic.py 的 n 可调；新增 scripts/prepare_skew.py）。第一组固定总 nnz=2,000,000，只改变 n 与 mean nnz/row：n=500,000/avg4、250,000/8、125,000/16、62,500/32、31,250/64、15,625/128。第二组固定 n=250,000、nnz=16,000,000、均值 64，只改变行长的对数正态 σ∈{0,0.5,1.0,1.5}（单位均值、每行随机选择不重复列）；σ=1.5 时最大行已达到 10,266、p99=678，但总 nnz 仍严格为 16,000,000。表 4-5 与表 4-6 先给数据，图 4-6 给两种扫描的全貌。")
+i.p("原来的图 4-2（n 固定 250,000）从 avg4 到 avg128 时 nnz 从 1M 增到 32M，工作集从约 16MB 增到 388MB，同时越过 33MiB 的 L3；因此“行长变长导致 CPU 吞吐下降”的说法并不成立。为了拆开变量，我们生成两组新矩阵（scripts/prepare_synthetic.py 的 n 可调；新增 scripts/prepare_skew.py）。第一组固定总 nnz=2,000,000，只改变 n 与 mean nnz/row：n=500,000/avg4、250,000/8、125,000/16、62,500/32、31,250/64、15,625/128。第二组固定 n=250,000、nnz=16,000,000、均值 64，只改变行长的对数正态 σ 取 {0,0.5,1.0,1.5}（单位均值、每行随机选择不重复列）；σ=1.5 时最大行已达到 10,266、p99=678，但总 nnz 仍严格为 16,000,000。表 4-5 与表 4-6 先给数据，图 4-6 给两种扫描的全貌。")
 same = CONTROL[CONTROL.experiment == "same_nnz"].sort_values("mean_nnz_per_row")
 i.table(["mean nnz/row", "nrows", "CPU 最佳 GFLOP/s", "GPU 最佳 GFLOP/s"],
         [[f"{r.mean_nnz_per_row:.0f}", f"{int(r.nrows):,}", f"{r.cpu_best_gflops:.2f}", f"{r.gpu_best_gflops:.2f}"]
@@ -454,7 +461,7 @@ i.table(["lognormal σ", "max nnz/row", "p99 nnz/row", "CPU 最佳 GFLOP/s", "GP
 i.image("fig_controlled.png", 15.5)
 i.caption("图 4-6　控制变量扫描：左为固定总 nnz 的 (n, avg) 扫描，右为固定 n/nnz 的行长偏斜扫描；均为 session B 的三轮中位数")
 i.p("固定总 nnz 后，CPU 最佳从 avg4 的 8.43 GFLOP/s 单调升到 avg128 的 39.40（4.67×），GPU 最佳从 10.19 升到 34.62（3.40×）；这与图 4-2 中 n 固定时 CPU 从 12.55 降到 9.27 的方向相反。因此先前的下降至少主要由数据量/缓存（n 固定时 avg 增大使 nnz 32×）与总行数减少（固定 nnz 时 n 从 500k 降到 15.6k 也减少 32×）共同驱动，而不是“行长越长越慢”。在固定 nnz 下，行长越长意味着每行更多次乘加、row_ptr/y 的行数更少、AVX-512/warp 的向量填充率与并行度更高，带宽利用也更充分。这个控制变量实验修正了解释：行长与工作集是两条独立轴，不能从单条 n 固定的平均 nnz 曲线直接归因。")
-i.p("行长偏斜的扫描给出了第二条独立的发现。在 row 均值固定 64 时，σ 从 0 到 1.5 使最大行从 64 增到 10,266、p99 从 64 增到 678，但最佳 CPU 吞吐只从 9.51 变到 9.04（−5%），最佳 GPU 从 34.11 变到 31.64（−7%）：整体不是灾难性的，因为绝大多数行仍接近均值，负载均衡的最坏尾部只占很小比例的非零元。然而固定 group 的 gpu_subwarp4 从 26.7 降到 19.2（约 −28%），而 warp32 或 subwarp16 在 σ=1.0/1.5 仍可到 30–32 GFLOP/s；σ=0（每行恰 64）时最好的 CPU 甚至是 sell_c32_omp（9.51），说明 SELL-C 的收益依赖“行长高度整齐”，在真实偏斜图上则被重排/padding 的代价抵消。这也再次说明 kernel 选择必须按矩阵 profile（平均、最大、p99、行长分布），不能只用一个平均 nnz。")
+i.p("行长偏斜的扫描给出了第二条独立的发现。在 row 均值固定 64 时，σ 从 0 到 1.5 使最大行从 64 增到 10,266、p99 从 64 增到 678，但最佳 CPU 吞吐只从 9.51 变到 9.04（-5%），最佳 GPU 从 34.11 变到 31.64（-7%）：整体不是灾难性的，因为绝大多数行仍接近均值，负载均衡的最坏尾部只占很小比例的非零元。然而固定 group 的 gpu_subwarp4 从 26.7 降到 19.2（约 -28%），而 warp32 或 subwarp16 在 σ=1.0/1.5 仍可到 30–32 GFLOP/s；σ=0（每行恰 64）时最好的 CPU 甚至是 sell_c32_omp（9.51），说明 SELL-C 的收益依赖“行长高度整齐”，在真实偏斜图上则被重排/padding 的代价抵消。这也再次说明 kernel 选择必须按矩阵 profile（平均、最大、p99、行长分布），不能只用一个平均 nnz。")
 
 i.heading2("4.8.2 Nsight Compute：用硬件计数器审计 compulsory 字节")
 i.p("我们用 T4 上的 Nsight Compute 2025.1.1.0 对 14 个数据集各自的最佳 GPU kernel 做单次 launch 的 profiling（命令入口见 materials/analysis/ncu_all.py；raw metrics 在 results/raw/ncu_metrics.csv）。采集了由硬件计数器直接给出的 dram__bytes_read.sum、dram__bytes_write.sum、gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed、gpu__time_duration.sum、lts__t_sectors_op_read.sum、sm__throughput.avg.pct_of_peak_sustained_elapsed。NCU 的 replay 会改变单次时长，故下表只用实测 DRAM 字节、由它重算的 AI 与 NCU 的“% of peak”来衡量带宽利用，不用 NCU 的绝对时间替换前文 benchmark 的 median。")
@@ -519,7 +526,7 @@ i.table(["设置", "节点 × 线程/节点", "全局网格", "HPCG rating", "�
           f"{r.parallel_efficiency_pct:.1f}%"] for r in mpi_order],
         widths_cm=[1.9, 1.9, 2.0, 1.75, 1.25, 1.35], font_size=7.9,
         caption="表 4-10　两台同规格节点上的 HPCG 3.1 MPI 强/弱扩展（每节点 1 rank；单节点基线用同一份源码、无 MPI 的 1 rank 运行）",
-        note="强扩展：hpcg.dat 的本 rank 局部网格 32×64×64，npx=2 ⇒ 全局 64×64×64，与单节点基线同总工作量。弱扩展：局部 64×64×64 ⇒ 全局 128×64×64，每节点局部工作量与单节点相同。加速比=2节点rating / 对应单节点同线程数的 rating；并行效率=加速比/2。全部 VALID；都是 CPU MPI+OpenMP HPCG，未在 MPI 中启用 GPU。")
+        note="强扩展：hpcg.dat 的本 rank 局部网格 32×64×64，npx=2 → 全局 64×64×64，与单节点基线同总工作量。弱扩展：局部 64×64×64 → 全局 128×64×64，每节点局部工作量与单节点相同。加速比=2节点rating / 对应单节点同线程数的 rating；并行效率=加速比/2。全部 VALID；都是 CPU MPI+OpenMP HPCG，未在 MPI 中启用 GPU。")
 i.image("fig_mpi_scaling.png", 15.2)
 i.caption("图 4-10　两台同规格节点（每节点 1 MPI rank + 20/40 OpenMP threads）的 HPCG 3.1 强/弱扩展；柱上数字为加速比与并行效率")
 i.p("结果非常接近线性：强扩展（同一全局 64³）在 20 线程/节点时 rating 1.601→3.161 GFLOP/s、加速 1.974×、并行效率 98.7%；40 线程/节点时 1.420→2.751、1.937×、96.9%。弱扩展（每节点局部 64³、全局 128×64×64）在 20 线程/节点时 1.601→3.032、1.893×、94.7%；40 线程/节点时 1.420→2.664、1.876×、93.8%。所有 6 份 HPCG 报告均为 VALID，评测节点为两块 CPU 内存域各自 40 vCPU、每节点 152 GiB，OpenMPI 通过同 VPC 私网通信。另一个可重复的观察是 20 threads/node 在两节点都优于 40 threads/node（强扩展 3.161 vs 2.751；弱扩展 3.032 vs 2.664）：HPCG 64³ 的 MG/Smoother 也不从 SMT 受益，与 4.4 的线程伸缩一致。该实验把“进阶版仅单机”这一范围缺口补成真正的两节点 MPI scaling，但仍是纯 CPU HPCG；随后 4.8.6 再补跨两节点 T4 的数据并行 SpMV，>2 节点仍未做。")

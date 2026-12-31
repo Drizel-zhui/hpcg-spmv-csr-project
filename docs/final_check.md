@@ -41,14 +41,15 @@
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,941,244 | `1403595aff7cf3c92e5bb77d1f2fdd0b76964e35e00b024d4eb37dd3836b3b6d` |
-| `report/项目报告_谢长君_2024141530011.docx` | 1,175,338 | `f43cdaf5d8254512b389ecf35b3cd1e90648d106af5604a39ad898f02935e8aa` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,929,778 | `645127e85dc7eeebfe0790c7d166e8772478569e24d96a1654c97e739293c15c` |
+| `report/项目报告_谢长君_2024141530011.docx` | 1,175,351 | `ad1c9fc7d946a325b83d7e6a6e980c64b7911d343f24038daa0f37c66ddd634c` |
 | `slides/答辩_谢长君_2024141530011.pdf` | 1,425,367 | `ab31aa27585e1d5408f6f5a1bd52a4c4ba211040031fd29f12f62322a8d97dae` |
 | `slides/答辩_谢长君_2024141530011.pptx` | 713,296 | `95fb764b7d9bdf4481625710284c7c37212ad0399d1e9b410f9e4a2d62f81694` |
 
 - 报告 PDF **29 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**15 个表格、12 幅图**（含 4.8 新增 7 表 6 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
 - 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 29。
 - 2027-01-01 复核修正：报告封面“提交日期 2026-12-27”与 4.8 补充实验日期不一致，已改“报告日期：2026-12-28”（哈希同步更新）；README 的旧“6 张图”、旧 3-commit 示例和字节口径措辞已与 `results/`、`analysis/` 实际目录对齐。
+- 2027-01-01 字体/段落复核：报告 PDF 嵌入字体仅 Times New Roman / SimSun / SimHei（无 SegoeUI/Calibri/NotoSans/MS-Gothic/OpenSymbol 回退）；移除 Heading 1–3 样式的主题字体属性，六个一级标题全部 SimHei 16pt，二级标题 SimHei/Times New Roman Bold 13pt 深蓝 #1F4E79，正文 11pt Times New Roman/宋体、首行缩进 22pt、行距 1.28；表头白字深蓝底 #1F4E79、隔行 #EDF2F7、注释 #555 8.5pt；未发现文本框/图越出页边（fitz 检查 29 页通过）。
 - 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
 - 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
 - 2026-12-28 补充原始数据（session B，全部独立于主表）：`results/raw/same_nnz_*_r1..3`、`skew_*_r1..3`、`gpu_20261228_r1..3`、`cusparse_r1..3`、`ncu_metrics.csv`、`ncu_metrics_wide.csv`；summary 新增 `supp_controlled_best.csv`, `supp_controlled_long.csv`, `gpu_20261228_summary.csv`, `cusparse_summary.csv`, `gpu_vs_cusparse.csv`, `ncu_roofline.csv`。

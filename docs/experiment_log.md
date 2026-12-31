@@ -109,3 +109,15 @@
 - 双 GPU：从新节点 `mpirun --allow-run-as-root --hostfile hosts_private.txt -np 2 --bind-to none -x MPI_DS=$ds -x MPI_KER=$ker /bin/bash -c '... spmv_bench_gpu /root/spmv/data/partition/${MPI_DS}.part${OMPI_COMM_WORLD_RANK}.csr --out /tmp/... --reps 10 --warmup 3 --kernels $MPI_KER'`；两 rank 同时算各自等 nnz 行块、同一 x 生成规则（x 完整复制）、y 本地，计时内无通信。新节点同样把SM clock锁1590。
 - 结果（单GPU→双GPU aggregate GFLOP/s，速度和效率）：HPCG 34.150→67.014（1.962×，98.1%）；avg64 33.387→65.911（1.974×，98.7%）；avg128 36.130→71.846（1.989×，99.4%）；web-Google 7.808→15.501（1.985×，99.3%）；两rank local time差≤0.243%，rel_l2≤3.36e-16。原始 CSV 在 `results/raw/multigpu/{single,part0,part1}/`（由两节点 `/tmp/<ds>.part<rank>.gpu.csv` 收集），`manifest_partitions.json`，汇总 `results/summary/multigpu_scaling.csv`，`analysis/build_multigpu_summary.py`、图 `fig_multigpu.png`，报告4.8.6/表4-11/图4-11。
 - 范围限定：x 全向量复制、没有计时内 Allgather/Halo；是行分区数据并行 SpMV kernel 强扩展，不是完整 x 分布式 multi-GPU solver，也没有把多GPU接入HPCG；报告4.8.6/README/`docs/MULTIGPU_SPMV_SCALING.md`均写明。
+
+
+## 11. 2027-01-01：报告排版字体复核
+
+- 重读模板与第8讲 p.68–70，检查封面/六章/图表/颜色/段落。发现并修正：
+  1. 封面“提交日期：2026-12-27”与 4.8 补充（12-28）不一致 → 改为“报告日期：2026-12-28”。
+  2. Word 的 Heading 1–3 样式残留主题字体属性（majorHAnsi/majorEastAsia），PDF 中一级标题出现 MS-Gothic/NotoSansSC-Bold/Calibri-Bold 混排 → 从 rFonts 删除 theme 属性，统一 eastAsia=SimHei、ascii/hAnsi=Times New Roman；六个一级标题现在全部 SimHei 16pt。
+  3. 二级标题原用 Normal+宋体；改为 SimHei/Times New Roman Bold 13pt 深蓝 #1F4E79，与一级标题字族一致。
+  4. 报告中 −/∈/⇒ 回退成 SegoeUI/OpenSymbol → 换成 ASCII -/“取”/→；最终 PDF 字体使用统计仅 TimesNewRomanPSMT/Bold、SimSun、SimHei。
+  5. README 旧“6 张报告图”、analysis 列表、3-commit 示例与字节模型措辞修正；requirements.md 进阶范围/预热带宽/补充验证修正；design_decisions 增加 16–22 条。
+- 最终 PDF 29 页，fitz 检查无文本/图越过页边（阈值 x<20、x>575.3、y<15、y>811.9）；15 表、12 图、六 Heading1、无“提示：”/“**”/反引号；最终哈希见 final_check。
+- 交付物只改 DOCX/PDF/文档，不改实验数值；机器保持释放。
