@@ -41,5 +41,5 @@ Roofline 与硬件审计：SpMV 的 AI 约 0.125–0.165 flop/B，位于带宽�
 不足与下一步：仅两块 T4、最多两节点；x 分布式多 GPU Halo、>2节点、GPU版HPCG端到端、CPU裸机 PMU 未做；cuSPARSE/oneMKL 只测默认设置未调全部 hint；SELL-C 只测预格式化（重排在计时外）；HPCG 只动 ComputeSPMV 且集成更慢；主表 3 轮可继续增至5–10轮/置信区间。下一步优先：x 分布式多 GPU 的 Allgather/Halo、MG/smoother 与线程层隔离、更多重复/更大规模矩阵。
 
 6. AI 使用说明
-使用范围：AI（DeepSeek Harness coding agent）辅助起草/调试 spmv_opt 的 C++/CUDA kernel、CMake/Python 数据脚本、测试/run_suite.sh；辅助整理汇总脚本与图；辅助撰写报告/PPT/README 的初稿和排版。用户提供云端实例与授权；AI 没有作为 GitHub 提交作者或 co-author，未编造测量数据（全部 Git commit 使用 Drizel-zhui/谢长君身份）。
-验证方式：代码经编译、单元测试（3×3 手算例与 257×193 含零行随机矩阵）及 14 矩阵全量正确性比较；588 行正确性记录最大 rel-L2=5.94e-16；3 轮独立重复与轮间 CV；所有报告表/图由 results/raw 的 CSV 经 analysis 脚本重算；数据来源/许可/SHA-256 见资料仓库 manifest 与 docs；失败/负结果（AVX-512、SELL-C、HPCG 首次 INVALID 与 VALID 但更慢）保留可核。本人对最终提交内容负责。
+使用范围与分工：用户确定选题、目标与交付约束，提供 GitHub 账号、云计算实例与 SSH 授权，逐轮决定补做方向、验收结果并最终确认提交，对最终提交内容负责。AI（DeepSeek Harness coding agent）在用户授权和指导之下，辅助起草/调试 spmv_opt 的 C++/CUDA kernel、CMake/Python 数据脚本、测试/run_suite.sh；辅助整理汇总脚本与图；执行云端实验操作；辅助撰写报告/PPT/README 的初稿和排版。GitHub 提交通过用户账号授权创建、署名 Drizel-zhui/谢长君；AI 不是提交作者或 co-author，未编造测量数据。
+验证方式：代码经编译、单元测试（3×3 手算例与 257×193 含零行随机矩阵）及 14 矩阵全量正确性比较；588 行正确性记录最大 rel-L2=5.94e-16；3 轮独立重复与轮间 CV；所有报告表/图由 results/raw 的 CSV 经 analysis 脚本重算；数据来源/许可/SHA-256 见资料仓库 manifest 与 docs；失败/负结果（AVX-512、SELL-C、HPCG 首次 INVALID 与 VALID 但更慢）保留可核。作者在 AI 辅助下完成最终核对，并对最终提交内容负责。
