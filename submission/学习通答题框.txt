@@ -11,35 +11,22 @@
 向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
 
 【三、报告正文】
-（按照报告模板提交 PDF 附件：项目报告_谢长君_2024141530011.pdf，29 页，六章、15 个表格、12 幅图）
+（详见附件 PDF：项目报告_谢长君_2024141530011.pdf，29页/15表/12图）
 
 1. 背景与选题
-SpMV / CSR 是 HPCG 的核心核之一。本项目从真实 HPCG 3.1 上游仓库（commit 114602d4）出发，选择题目（五）；不构造玩具负载，而是在 14 个 CSR 矩阵上做系统实验：6 个受控稀疏度合成矩阵（n=250,000，avg nnz/row=4,8,16,32,64,128）、7 个 SuiteSparse 真实矩阵（bcsstk14、bcsstk18、email-Eu-core、wiki-Vote、cit-HepPh、coAuthorsDBLP、web-Google）和 HPCG 64³ 的 27-point 矩阵（262,144 行、6,859,000 nnz）。
-基础版（已完成）：单机 CPU 上从单线程标量 CSR 基线出发，实现并测试 OpenMP static/dynamic、AVX-512 gather、SELL-C 8/16/32 及组合式 AVX-512+OpenMP。进阶扩展（已完成）：单机 1×NVIDIA Tesla T4 上实现 thread-per-row、warp-per-row、subwarp G=4/8/16，共 5 个 CUDA kernel；并补充了 10 个固定 nnz/行长偏斜控制变量矩阵、Nsight Compute 字节审计、cuSPARSE 与 oneMKL 外部基线。12-28 进一步补了两节点 OpenMPI HPCG 强/弱扩展和两节点×双 T4 的行分区数据并行 SpMV。
-不声称/未完成：x 也分布式的完整多 GPU 求解器（4.8.6 的 x 是全向量复制）、>2 节点、GPU 版 HPCG 端到端、CPU 裸机 PMU 计数器。HPCG 集成只作为负结果和边界分析。
+SpMV/CSR 是 HPCG 的核心核。本项目从 HPCG 3.1（commit 114602d4）出发，在 14 个矩阵实验：6 个 n=250,000、avg nnz/row=4–128 的合成矩阵，7 个 SuiteSparse 矩阵，以及 HPCG 64³ 的 27-point 矩阵（262,144 行、6,859,000 nnz）。基础版：CPU 单线程标量基线→OpenMP static/dynamic、AVX-512 gather、SELL-C 及组合；进阶：1×Tesla T4 上 thread-per-row、warp32、subwarp4/8/16 五个 kernel；另补控制变量、NCU、cuSPARSE/oneMKL、两节点 MPI 与双 T4 SpMV。未声称完成 x 分布式完整多 GPU、>2 节点、GPU HPCG 端到端、裸机 PMU。
 
 2. 方法与系统结构
-系统结构见报告图 2-1：统一数据入口将矩阵转为小端 CSR 二进制（8 字节魔数 SPMVCSR1，int32 nrows/ncols，int64 nnz，随后 int64 row_ptr[nrows+1]、int32 col_idx[nnz]、float64 values[nnz]）；CPU 与 GPU 两条路径共享同一逻辑 CSR，每个 kernel 输出 median_s 与相对 CPU 标量参考的 rel_l2/max_rel_err，最后汇总到吞吐与 Roofline。
-CPU 9 个 kernel：csr_scalar（单线程逐行标量，基线和正确性参考）；csr_scalar_omp_static/dynamic（只并行最外层行循环，dynamic 块大小 64 行）；csr_avx512（每行内 16 宽 gather、两个 __m512d 累加器）；csr_avx512_omp_static/dynamic；sell_c8/c16/c32_omp（按行长排序、C 行一块的 SELL-C 重排，padding 0，重排/padding 在计时外记录）。GPU 5 个 kernel：gpu_thread_per_row 为基线；gpu_warp32_per_row 用 32-lane warp 协作；gpu_subwarp4/8/16 用 G-lane 组、掩码 __shfl_down_sync 做组内归约，256 threads/block、__ldg、__restrict__。对 x、值、列索引的访问模式和 G 的权衡在报告中逐 kernel 分析。
-指标与 Roofline：FLOPs=2·nnz；GFLOP/s=2·nnz/median_s；保守口径 bytes_compulsory=12·nnz+8·(nrows+1)+8·nrows（含矩阵值、列索引、row_ptr、y 写出，不含 x 读取；x 通常可驻留缓存，含它会重复计其复用），AI=2·nnz/bytes_compulsory。用同机 STREAM Triad（CPU 98.66 GB/s，T4 225.21 GB/s）作经验 Roofline；另用 Nsight Compute 的真实 DRAM 字节重算 AI，明确 compulsory 只是下界。
+统一数据入口把矩阵转成 CSR 二进制（row_ptr int64、col_idx int32、values float64）；CPU/GPU 共用同一 CSR 和测试 x，每个 kernel 输出 median_s、rel_l2/max_rel_err。CPU 9 kernel：scalar、scalar_omp static/dynamic、avx512、avx512_omp static/dynamic、sell_c8/16/32_omp（按行长排序、重排在计时外）；GPU 5 kernel：thread_per_row、warp32、subwarp4/8/16（__shfl_down_sync、__ldg）。FLOPs=2·nnz；bytes_compulsory=12nnz+8(nrows+1)+8nrows（不含 x），AI=2nnz/bytes；同机 STREAM Triad 作 Roofline，NCU 真 DRAM 字节复核。
 
 3. 实验设置
-主实验：阿里云单机，40 vCPU（Xeon Platinum 8163，1 socket/20 物理核/40 逻辑线程），152 GiB RAM，1×Tesla T4 15 GiB；Ubuntu 22.04.5、g++ 11.4.0、CMake 3.22.1、CUDA 12.8.93、驱动 580.196.07；GPU SM 时钟锁 1590 MHz。4.8.5/4.8.6 额外使用同规格第二节点，两机同 VPC 私网，OpenMPI 4.1.2。本机未做正式计时。
-数据来源与许可：7 个 SuiteSparse 图/结构矩阵（CC-BY-4.0；出处/下载日期/SHA-256 见 docs/data_sources.md 与 results/raw/manifests/manifest_real.json）；HPCG 64³ 由上游 HPCG 3.1（BSD-3-Clause）的 WriteProblem 生成并转 CSR（脚本/docs/HPCG_REAL_MATRIX.md）；合成矩阵由本项目脚本生成（seed=20261227，随代码以 BSD-3-Clause 发布，manifest_synthetic.json）。全部测量/配置/许可可追溯。
-测法：每个矩阵×kernel 3 次预热+10 次计时/轮，独立 3 轮；轮内中位数、再取三轮中位数；同时记录 min/max、round_cv_pct。正确性在每个 CSV 中同 kernel 对照 csr_spmv_scalar：rel_l2=||y-y_ref||₂/||y_ref||₂，max_rel_err 阈值 1e-12。外部基线：同 session 的 cuSPARSE generic SpMV（CUDA 12.8 default）与 oneMKL 2026.3 mkl_sparse_d_mv；CPU vPMU 未暴露（cycles/instructions/cache-misses 不可用），只用 STREAM+字节模型；GPU 用 Nsight Compute 只采用字节/%peak，不采用 replay 时长作为计时。
+主实验：40 vCPU Xeon Platinum 8163（20 核/40 线程）、152 GiB、1×Tesla T4 15 GiB；Ubuntu 22.04.5、g++ 11.4.0、CMake 3.22.1、CUDA 12.8.93、驱动 580.196.07、SM 锁 1590 MHz；多节点使用同规格第二节点与 OpenMPI 4.1.2。数据：7 个 SuiteSparse（CC-BY-4.0）、HPCG 3.1 生成矩阵（BSD-3-Clause）、本项目合成矩阵（seed=20261227，BSD-3-Clause）；出处/版本/许可/SHA-256 见 docs 与 manifests。每矩阵×kernel 3 预热+10 计时/轮，3 轮独立，取轮内中位数再三轮中位数；正确性对照 CPU 标量，阈值 1e-12；外部基线为同 session default；CPU vPMU 不可用，不伪造计数器。
 
 4. 结果与分析
-正确性：全部 588 行计时结果（14 矩阵×9 CPU+5 GPU×3 轮）与 CPU 标量参考比较，rel-L2 最大 5.94e-16、max_rel_err 最大 9.17e-12，ALL TESTS PASSED（AVX-512）；所选最佳 kernel 的跨轮 CV≤3.2%。
-主结果：CPU 最佳相对单线程标量基线在 14 个工作负载上几何平均 15.46×（3.93–23.94×），最高 syn avg128；HPCG 64³ CPU 最佳 22.26 GFLOP/s。GPU 最佳相对 thread-per-row 几何平均 2.33×（1.16–4.64×），HPCG 64³ 34.13 GFLOP/s（subwarp4）；GPU best / CPU best 几何平均 1.72×。HPCG 64³ 的 STREAM 经验屋顶 225.21 GB/s，GPU 约 215 GB/s（95.6%）。
-Roofline 与硬件审计：SpMV 的 AI 约 0.125–0.165 flop/B，位于带宽受限区；T4 物理峰值 320 GB/s，经验 STREAM 线 225.21 GB/s。Nsight Compute 实测 14 个最佳 GPU kernel 的 DRAM 字节为 compulsory 的 1.40–5.05×；HPCG 64³ 实测 DRAM 286.2 GB/s=91.3% T4 峰值；web-Google 5.05× compulsory、真实 AI≈0.0266，带宽利用 83.5% 但 GFLOP/s 只有 7.08。
-控制变量与外部基线：固定总 nnz=2,000,000 时 CPU 最佳由 avg4 的 8.43 升到 avg128 的 39.40 GFLOP/s（4.67×），GPU 10.19→34.62（3.40×），说明原 n 固定扫描的下降主要来自总工作集/缓存；固定 n/nnz/mean64 把行长 lognormal σ 从 0 增到 1.5（max row 64→10,266）时最佳 CPU/GPU 只降 5–7%，但固定 gpu_subwarp4 降约 28%。外部基线：同 session 我方 GPU best 14/14 胜 cuSPARSE default（几何平均 1.42×）；CPU best 12/14 胜 oneMKL 默认（几何平均 1.185×），但 HPCG 64³ 只有 19.66 vs oneMKL 36.23 GFLOP/s（0.54×）——如实说明规则结构化矩阵上厂商库更强。把 oneMKL 接入 HPCG 时 raw SpMV 虽约+10%，但线程层冲突令 DDOT 约15×慢、rating 1.371 vs 1.429，整体更差，保留为负结果。
-负结果：单线程 AVX-512 gather 在 14/14 都慢于标量；SELL-C 0/14 超过最佳多线程；HPCG 集成 VALID 但比 reference 慢；HPCG raw SpMV 18.55 GFLOP/s、SpMV 只占总时间 1.12%、MG 占 98.55%，因此独立 kernel 加速不等于应用级 rating 加速。
-多节点补充（12-28）：两节点 OpenMPI 4.1.2 HPCG 3.1 强/弱扩展全部 VALID；强扩展（全局64³）20/40 threads per node 加速1.974×/1.937×（98.7%/96.9%），弱扩展（局部64³/节点→全局128×64×64）1.893×/1.876×（94.7%/93.8%）。两节点×双 T4 的等 nnz 行分区数据并行 SpMV 四个矩阵 aggregate GFLOP/s：HPCG 34.15→67.01（1.962×,98.1%）、avg64 33.39→65.91（1.974×,98.7%）、avg128 36.13→71.85（1.989×,99.4%）、web-Google 7.81→15.50（1.985×,99.3%）；限定为 x 全向量复制、无计时内 Halo。
+588 行全部正确，最大 rel-L2=5.94e-16、max_rel_err=9.17e-12；最佳 kernel 跨轮 CV≤3.2%。CPU 最佳相对标量 15.46×（3.93–23.94×），HPCG 22.26 GFLOP/s；GPU 最佳相对 thread-per-row 2.33×（1.16–4.64×），HPCG 34.13 GFLOP/s；GPU/CPU best=1.72×。AI≈0.125–0.165 flop/B，处于带宽受限区；NCU 实测 DRAM 为 compulsory 的 1.40–5.05×，HPCG 286.2 GB/s=91.3% 峰值。外部基线：双方 GPU best 14/14 胜 cuSPARSE（1.42×）；CPU best 12/14 胜 oneMKL（1.185×），但 HPCG 19.66 vs 36.23 GFLOP/s。负结果：单线程 AVX-512 14/14 慢于 scalar，SELL-C 0/14 超越最佳多线程，HPCG 集成 VALID 但更慢。两节点 HPCG 强/弱扩展 VALID：强 1.974×/1.937×、弱 1.893×/1.876×（20/40 threads/node，效率 94.7–98.7%）；两块 T4 行分区 SpMV（x 复制、无 Halo）1.962–1.989×。
 
 5. 结论
-按第8讲题目（五），已完成从真实 HPCG 需求→fork 上游→统一 CSR/测试→CPU 优化（标量/OpenMP/AVX-512/SELL-C）→GPU 优化（thread-per-row/warp/subwarp）→STREAM/Roofline→三轮复现→报告/PPT/GitHub 的闭环；同时完成单机 1×T4 进阶扩展与两节点补充。CPU 的最佳收益来自行级 OpenMP，GPU 最优 G 随行长/偏斜变化，没有万能参数；Roofline 只是上界，小规模/偏斜图的带宽利用率仍受负载均衡与占用率限制。所有主要结论均以原始 CSV/重算脚本/负结果保留。
-不足与下一步：仅两块 T4、最多两节点；x 分布式多 GPU Halo、>2节点、GPU版HPCG端到端、CPU裸机 PMU 未做；cuSPARSE/oneMKL 只测默认设置未调全部 hint；SELL-C 只测预格式化（重排在计时外）；HPCG 只动 ComputeSPMV 且集成更慢；主表 3 轮可继续增至5–10轮/置信区间。下一步优先：x 分布式多 GPU 的 Allgather/Halo、MG/smoother 与线程层隔离、更多重复/更大规模矩阵。
+已完成从真实 HPCG 需求到 fork 上游、统一 CSR/测试、CPU/GPU 优化、STREAM/Roofline、三轮复现和 GitHub 的闭环。CPU 主要收益来自行级 OpenMP；GPU 最优 G 随行长/偏斜变化；Roofline 是上界，小/偏斜图还受负载均衡/占用率限制。不足与下一步：x 分布式多 GPU Halo、>2 节点、GPU HPCG 端到端、CPU 裸机 PMU 未做；外部库未全参数调优；HPCG 集成只触及 SpMV 且更慢；
 
 6. AI 使用说明
-使用范围与分工：用户确定选题、目标与交付约束，提供 GitHub 账号、云计算实例与 SSH 授权，逐轮决定补做方向、验收结果并最终确认提交，对最终提交内容负责。AI（DeepSeek Harness coding agent）在用户授权和指导之下，辅助起草/调试 spmv_opt 的 C++/CUDA kernel、CMake/Python 数据脚本、测试/run_suite.sh；辅助整理汇总脚本与图；执行云端实验操作；辅助撰写报告/PPT/README 的初稿和排版。GitHub 提交通过用户账号授权创建、署名 Drizel-zhui/谢长君；AI 不是提交作者或 co-author，未编造测量数据。
-验证方式：代码经编译、单元测试（3×3 手算例与 257×193 含零行随机矩阵）及 14 矩阵全量正确性比较；588 行正确性记录最大 rel-L2=5.94e-16；3 轮独立重复与轮间 CV；所有报告表/图由 results/raw 的 CSV 经 analysis 脚本重算；数据来源/许可/SHA-256 见资料仓库 manifest 与 docs；失败/负结果（AVX-512、SELL-C、HPCG 首次 INVALID 与 VALID 但更慢）保留可核。作者在 AI 辅助下完成最终核对，并对最终提交内容负责。
+本人实际参与：选题与调研（确定题目、查阅 HPCG/CSR/Roofline 资料、确定方案）；环境与数据（准备运行环境、上传/下载/生成/整理数据与云实例资源）；代码与脚本（编写或修改部分代码、命令和脚本）；运行与复算（实际运行测试/实验、复算与核对结果）；报告与 PPT（撰写/修改文字、图表、排版）；审核与提交。AI（DeepSeek Harness coding agent）在本人授权和指导下辅助起草/调试 kernel、CMake/Python 脚本、测试/run_suite.sh，整理汇总/图，辅助实验和文档排版。Git 提交通过本人账号授权、署名 Drizel-zhui；AI 非作者/co-author，未编造数据。验证：编译、单测（手算与含零行随机矩阵）和 14 矩阵全量比较；588 行 rel-L2 最大 5.94e-16；3 轮独立重复与 CV；表/图由 results/raw CSV 经 analysis 脚本重算；来源/许可/SHA-256 可核；负结果保留。本人对最终提交负责。
