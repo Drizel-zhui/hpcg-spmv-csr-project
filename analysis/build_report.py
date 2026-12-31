@@ -626,7 +626,7 @@ ar.font.size = Pt(13)
 ar.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
 i.el.addnext(ap._p)
 i.el = ap._p
-i.p("核心仓库：https://github.com/Drizel-zhui/hpcg （分支 feature/csr-spmv-optimization；commits 0a43b12、cd0b0ce）。资料仓库：" + MATERIALS_URL + "。上游 PR：" + PR_URL + "。")
+i.p("核心仓库：https://github.com/Drizel-zhui/hpcg （分支 feature/csr-spmv-optimization；commits 0a43b12、cd0b0ce、8b415d9、8822bb6）。资料仓库：" + MATERIALS_URL + "。上游 PR：" + PR_URL + "。")
 i.p("本报告涉及的文件：results/summary/headline.csv（主结果）、cpu_summary.csv、gpu_summary.csv、cpu_gflops_wide.csv、gpu_gflops_wide.csv、thread_scaling.csv、roofline.csv、hpcg_summary.csv、stream_summary.csv；results/raw/（原始 CSV/log、三轮 dirs、threads_*、env、manifests、hpcg_reports）；results/figures/（fig_system, fig_ladders, fig_sparsity, fig_threads, fig_roofline, fig_hpcg_breakdown）；docs/data_sources.md、experiment_log.md、HPCG_REAL_MATRIX.md、HPCG_integration.md、design_decisions.md；analysis/build_summary.py、make_figures.py、build_report.py。")
 i.p("4.8 补充材料：results/summary/supp_controlled_best.csv、supp_controlled_long.csv、gpu_20261228_summary.csv、cusparse_summary.csv、gpu_vs_cusparse.csv、ncu_roofline.csv；results/raw/{same_nnz,skew}_{cpu,gpu}_r1..r3、gpu_20261228_r1..r3、cusparse_r1..r3、ncu_metrics.csv、ncu_metrics_wide.csv、manifests/manifest_skew.json、manifests/manifest_same_nnz.json；results/figures/fig_controlled.png、fig_ncu.png、fig_cusparse.png；analysis/build_supplement.py、make_supp_figures.py、ncu_all.py；scripts/prepare_skew.py、cuda/bench_cusparse.cu。")
 i.p("4.8.5 多节点：results/raw/hpcg_mpi/（6 份 HPCG 报告：1 节点20/40线程、两节点强扩展2×20/2×40、弱扩展2×20/2×40）；results/summary/mpi_scaling.csv；results/figures/fig_mpi_scaling.png；analysis/build_mpi_summary.py。硬件仍是同规格的旧节点+新节点，运行 openmpi 4.1.2；报告声明每节点 1rank、未启用 GPU MPI。")

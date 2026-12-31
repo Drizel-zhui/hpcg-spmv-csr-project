@@ -41,14 +41,15 @@
 
 | 文件（资料仓库） | 大小 (bytes) | SHA-256 |
 |---|---:|---|
-| `report/项目报告_谢长君_2024141530011.pdf` | 1,929,778 | `645127e85dc7eeebfe0790c7d166e8772478569e24d96a1654c97e739293c15c` |
-| `report/项目报告_谢长君_2024141530011.docx` | 1,175,351 | `ad1c9fc7d946a325b83d7e6a6e980c64b7911d343f24038daa0f37c66ddd634c` |
+| `report/项目报告_谢长君_2024141530011.pdf` | 1,929,809 | `bb9848f4eaf8fb154defa17aa862fb5c0986d58cfa3a7590924c75a71f51a61d` |
+| `report/项目报告_谢长君_2024141530011.docx` | 1,175,366 | `904c0cd5f45ec9767456a33bd680366c26abbefaa496348ec0d057d3a878b1bb` |
 | `slides/答辩_谢长君_2024141530011.pdf` | 1,425,367 | `ab31aa27585e1d5408f6f5a1bd52a4c4ba211040031fd29f12f62322a8d97dae` |
 | `slides/答辩_谢长君_2024141530011.pptx` | 713,296 | `95fb764b7d9bdf4481625710284c7c37212ad0399d1e9b410f9e4a2d62f81694` |
 
 - 报告 PDF **29 页**（pypdf 计数）；由课程 Word 模板生成；python-docx 核对：**6 个 Heading 1 恰好为模板六章**，无“提示：”/示例表残留；**15 个表格、12 幅图**（含 4.8 新增 7 表 6 图）；第 1 页为题目/队员/仓库信息；含 AI 使用说明、参考文献与附录。
 - 答辩 PPT **11 页**，16:9；新增第 9 页“补充验证”（控制变量、NCU、cuSPARSE、oneMKL），第 10 页结论，第 11 页交付物；报告页数在 PPT 中更新为 29。
 - 2027-01-01 复核修正：报告封面“提交日期 2026-12-27”与 4.8 补充实验日期不一致，已改“报告日期：2026-12-28”（哈希同步更新）；README 的旧“6 张图”、旧 3-commit 示例和字节口径措辞已与 `results/`、`analysis/` 实际目录对齐。
+- 2027-01-01 答题框已改为提交页“三、报告正文”模板（六节完整正文）；报告附录 commit 列表由旧的三条更新为四条。
 - 2027-01-01 字体/段落复核：报告 PDF 嵌入字体仅 Times New Roman / SimSun / SimHei（无 SegoeUI/Calibri/NotoSans/MS-Gothic/OpenSymbol 回退）；移除 Heading 1–3 样式的主题字体属性，六个一级标题全部 SimHei 16pt，二级标题 SimHei/Times New Roman Bold 13pt 深蓝 #1F4E79，正文 11pt Times New Roman/宋体、首行缩进 22pt、行距 1.28；表头白字深蓝底 #1F4E79、隔行 #EDF2F7、注释 #555 8.5pt；未发现文本框/图越出页边（fitz 检查 29 页通过）。
 - 报告内写入全部最终 URL（上游、核心、资料、PR #89）；`submission/学习通答题框.txt` 同样填写（组长/学号/组员—）。
 - 主结果 `results/raw/cpu_r1..3` / `gpu_r1..3`（锁频轮）未改变：14 矩阵 × 9/5 kernel × 3 轮 = 588 行正确性比较；最大 rel-L2=5.94e-16、最大 max_rel_err=9.17e-12；`ALL TESTS PASSED (AVX-512)`。
@@ -64,21 +65,15 @@
 - 测试：`ALL TESTS PASSED (AVX-512)`（本地与云端 g++/AVX-512 构建均通过）；3 轮中最佳 kernel 的轮间 CV CPU/GPU 均 ≤3.2%（`results/summary/cpu_summary.csv` / `gpu_summary.csv`）。主结果 588 行正确性数据的 rel-L2 最大 5.94e-16、max_rel_err 最大 9.17e-12。
 - 复现脚本端到端：旧节点（保留 data/）实际跑通 `bash spmv_opt/scripts/run_suite.sh cpu 40 1`（RUN_SUITE_OK，300s 内结束，重建 build_spmv、14 矩阵、生成 `results/cpu_r1/` 28 文件）；`nvidia-smi -lgc 1590,1590` 后 `bash spmv_opt/scripts/run_suite.sh gpu 1` 也 RUN_SUITE_GPU_OK（14 矩阵×5 CUDA kernel，28 文件）。日志在 `results/raw/validation/run_suite_cpu_40_1_round1.log`、`run_suite_gpu_40threads_round1.log`。这补上了只审阅脚本未实跑的缺口。
 
-## 4. 学习通答题框
+## 4. 学习通答题框（按提交页模板重写）
 
-`submission/学习通答题框.txt` 已填：
-```
-题目编号与名称：题目（五）SpMV / CSR —— HPCG 核心核的向量化、多线程与 GPU 优化
-组长姓名：谢长君
-组长学号：2024141530011
-组员 1：—
-组员 2：—
-上游原始仓库：https://github.com/hpcg-benchmark/hpcg
-核心仓库：https://github.com/Drizel-zhui/hpcg
-资料仓库：https://github.com/Drizel-zhui/hpcg-spmv-csr-project
-向上游 PR：https://github.com/hpcg-benchmark/hpcg/pull/89
-```
-附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，29 页）；`slides/答辩_谢长君_2024141530011.pdf`（可选，11 页）。本项由用户在提交页粘贴答题框并上传 PDF。
+提交页原文（2027-01-01 查看）要求“答题框内按以下模板逐段填写”：【一、队员信息】【二、仓库信息】【三、报告正文】，正文按 1. 背景与选题 … 6. AI 使用说明六节；“教师将结合 Git 仓库历史与报告正文进行 AI 辅助评阅（无答辩）”。原 `submission/学习通答题框.txt` 的字段式短答案**不符合该模板**，已重写为完整段式答案（全文约 4800 字）：
+
+- 【一、队员信息】题目编号与名称、组长：谢长君（2024141530011）、组员1/2：—。
+- 【二、仓库信息】上游、核心、资料仓库、向上游 PR 四个 URL。
+- 【三、报告正文】先注明 PDF 附件名与 29 页/15 表/12 图；再按 **1. 背景与选题、2. 方法与系统结构、3. 实验设置、4. 结果与分析、5. 结论、6. AI 使用说明** 完整填写：包含 14 个数据集、CPU 9/GPU 5 个 kernel、STREAM/Roofline、测法/许可、主结果与负结果、两节点/双 T4 限定、下一步和 AI 使用验证。
+
+附件：资料仓库 `report/项目报告_谢长君_2024141530011.pdf`（必需，29 页）；`slides/答辩_谢长君_2024141530011.pdf`（非必需；提交页已说明“无答辩”）。本项由用户在提交页粘贴新答题框并上传 PDF；PPT 不作为必需附件。
 
 ## 5. 核对命令（可复跑）
 
